@@ -98,7 +98,7 @@ function formatInput(raw) {
   if (trimmed.includes(".") && !trimmed.includes(" ")) {
     return "https://" + trimmed;
   }
-  return "https://search.brave.com/search?q=" + encodeURIComponent(trimmed);
+  return "https://www.google.com/search?q=" + encodeURIComponent(trimmed);
 }
 
 async function navigate(rawInput) {
