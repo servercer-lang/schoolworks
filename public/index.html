@@ -1,66 +1,291 @@
 <!doctype html>
-<html>
-	<head>
-		<meta charset="utf-8" />
-		<meta
-			name="viewport"
-			content="width=device-width, initial-scale=1.0, shrink-to-fit=no"
-		/>
-		<title>Scramjet</title>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classes | Study Portal</title>
+  <link rel="icon" href="https://ssl.gstatic.com/classroom/favicon.png" />
 
-		<link rel="shortcut icon" content="favicon.webp" />
-	
-		<script src="/scram/scramjet.all.js"></script>
-		<script src="/baremux/index.js"></script>
-		
-		<link rel="stylesheet" href="index.css" />
-		<script src="register-sw.js" defer></script>
-		<script src="search.js" defer></script>
-		<script src="index.js" defer></script>
-	</head>
+  <script src="/core/scramjet.js"></script>
+  <script src="/ctl/controller.api.js"></script>
+  <script src="/util/scramjet-utils.js"></script>
 
-	<body>
-		<div title="Scramjet Logo" class="flex-center logo-wrapper header-center">
-			<img class="logo" src="sj.png" alt="Scramjet" />
-			<h1>Scramjet | MW</h1>
-		</div>
-		<div class="flex-center desc left-margin">
-			<p>
-				Scramjet is an experimental interception based web proxy designed to
-				evade internet censorship, bypass arbitrary web browser restrictions and
-				innovate web proxy technologies.
-			</p>
-		</div>
+  <style>
+    :root {
+      --bg-deep: #060b19;
+      --bg-panel: rgba(15, 23, 42, 0.78);
+      --border-glass: rgba(96, 165, 250, 0.22);
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.45);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
 
-		<form id="sj-form" class="flex-center">
-			<input
-				id="sj-search-engine"
-				value="https://www.google.com/search?q=%s"
-				type="hidden"
-			/>
-			<input id="sj-address" type="text" placeholder="Search the web freely" />
-		</form>
-		<div class="desc left-margin">
-			<p id="sj-error"></p>
-			<pre id="sj-error-code"></pre>
-		</div>
-		<footer>
-			<div>
-				<a
-					title="The Mercury Workshop GitHub organization"
-					href="https://github.com/MercuryWorkshop"
-					>Mercury Workshop</a
-				>
-				<a
-					title="The example demo app for Scramjet"
-					href="https://github.com/MercuryWorkshop/Scramjet-Demo"
-					>GitHub</a
-				>
-				<a title="License information" href="credits.html">Credits</a>
-			</div>
-			<div>
-				<span>Scramjet &copy; MW 2025</span>
-			</div>
-		</footer>
-	</body>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 20%, #0f1f44 0%, var(--bg-deep) 60%);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-glass);
+      z-index: 20;
+    }
+
+    .nav-btn {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid var(--border-glass);
+      color: var(--text-main);
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: var(--accent);
+      box-shadow: 0 0 14px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    .url-form {
+      flex: 1;
+      display: flex;
+    }
+
+    .url-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-glass);
+      background: rgba(2, 6, 23, 0.78);
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .url-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+    }
+
+    .status-pill {
+      font-size: 12px;
+      color: #60a5fa;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .home-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 30px;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .brand { text-align: center; }
+
+    .brand h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 0%, #60a5fa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-size: 15px;
+    }
+
+    .hero-search {
+      width: 100%;
+      max-width: 620px;
+      display: flex;
+      gap: 10px;
+      padding: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glass);
+      border-radius: 18px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-search input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-size: 16px;
+      padding: 10px 14px;
+      outline: none;
+    }
+
+    .hero-search button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0 22px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .hero-search button:hover {
+      background: #2563eb;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .shortcuts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 14px;
+      width: 100%;
+      max-width: 620px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      backdrop-filter: blur(12px);
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: 0 10px 25px rgba(59, 130, 246, 0.2);
+    }
+
+    .card span {
+      display: block;
+      font-weight: 600;
+      font-size: 14px;
+      margin-top: 6px;
+    }
+
+    #viewport {
+      display: none;
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #fff;
+    }
+
+    #error-box {
+      color: #f87171;
+      font-size: 13px;
+      max-width: 620px;
+      text-align: center;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <button class="nav-btn" id="btn-home" title="Home">⌂</button>
+    <button class="nav-btn" id="btn-back" title="Back">←</button>
+    <button class="nav-btn" id="btn-forward" title="Forward">→</button>
+    <button class="nav-btn" id="btn-reload" title="Reload">↻</button>
+
+    <form class="url-form" id="top-form">
+      <input
+        type="text"
+        id="top-url"
+        class="url-input"
+        placeholder="Search resources or enter a link..."
+        autocomplete="off"
+      />
+    </form>
+
+    <span class="status-pill" id="status-pill">Starting...</span>
+    <button class="nav-btn" id="btn-cloak" title="Open in about:blank">Cloak</button>
+    <button class="nav-btn" id="btn-fullscreen" title="Fullscreen">⛶</button>
+  </header>
+
+  <main class="home-view" id="home-view">
+    <div class="brand">
+      <h1>Study Portal</h1>
+      <p>Fast research workspace and resource viewer</p>
+    </div>
+
+    <form class="hero-search" id="hero-form">
+      <input
+        type="text"
+        id="hero-url"
+        placeholder="Search or enter a web address..."
+        autocomplete="off"
+      />
+      <button type="submit">Open</button>
+    </form>
+
+    <div class="shortcuts">
+      <div class="card" data-url="https://www.youtube.com">
+        <div>▶</div>
+        <span>Videos</span>
+      </div>
+      <div class="card" data-url="https://www.instagram.com/accounts/login/">
+        <div>◎</div>
+        <span>Social</span>
+      </div>
+      <div class="card" data-url="https://poki.com">
+        <div>✦</div>
+        <span>Activities</span>
+      </div>
+      <div class="card" data-url="https://search.brave.com">
+        <div>🔎</div>
+        <span>Search</span>
+      </div>
+    </div>
+
+    <p id="error-box"></p>
+  </main>
+
+  <iframe
+    id="viewport"
+    allow="autoplay; fullscreen; gamepad; pointer-lock; accelerometer; gyroscope; clipboard-read; clipboard-write"
+    allowfullscreen
+  ></iframe>
+
+  <script type="module" src="/index.js"></script>
+</body>
 </html>
