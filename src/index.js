@@ -1,14 +1,12 @@
 import { createServer } from "node:http";
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
 import { server as wisp, logging } from "@mercuryworkshop/wisp-js/server";
 import Fastify from "fastify";
 import fastifyStatic from "@fastify/static";
 
-const require = createRequire(import.meta.url);
-const distOf = (pkg) => join(dirname(require.resolve(`${pkg}/package.json`)), "dist");
+const distOf = (pkg) =>
+  fileURLToPath(new URL(`../node_modules/${pkg}/dist/`, import.meta.url));
 
 const publicPath = fileURLToPath(new URL("../public/", import.meta.url));
 const scramjetDist = distOf("@mercuryworkshop/scramjet");
