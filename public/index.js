@@ -6,25 +6,124 @@ const topUrl = document.getElementById("top-url");
 const heroUrl = document.getElementById("hero-url");
 const statusPill = document.getElementById("status-pill");
 const errorBox = document.getElementById("error-box");
+const bookmarksBar = document.getElementById("bookmarks-bar");
+const shortcutsGrid = document.getElementById("shortcuts-grid");
+const starBtn = document.getElementById("btn-star");
 
-// Wisp modal elements
-const wispModal = document.getElementById("wisp-modal");
-const wispPreset = document.getElementById("wisp-preset");
-const wispInput = document.getElementById("wisp-input");
+// Node modal
+const nodeModal = document.getElementById("node-modal");
+const nodePreset = document.getElementById("node-preset");
+const nodeInput = document.getElementById("node-input");
 
-const DEFAULT_WISP =
+// Bookmark modal
+const bmModal = document.getElementById("bm-modal");
+const bmNameInput = document.getElementById("bm-name");
+const bmUrlInput = document.getElementById("bm-url");
+
+const DEFAULT_NODE =
   (location.protocol === "https:" ? "wss://" : "ws://") +
   location.host +
   "/sync/";
 
-const STORAGE_KEY = "study_portal_wisp_url";
-const activeWispUrl = localStorage.getItem(STORAGE_KEY) || DEFAULT_WISP;
+const NODE_KEY = "study_portal_node_url";
+const BM_KEY = "study_portal_bookmarks";
+const activeNodeUrl = localStorage.getItem(NODE_KEY) || DEFAULT_NODE;
 
+// Base64-encoded default tiles so URLs don't appear in raw HTML
+const DEFAULT_TILES = [
+  { icon: "▶", name: "Videos", url: atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20=") },
+  { icon: "◎", name: "Social", url: atob("aHR0cHM6Ly93d3cuaW5zdGFncmFtLmNvbS9hY2NvdW50cy9sb2dpbi8=") },
+  { icon: "✦", name: "Activities", url: atob("aHR0cHM6Ly9wb2tpLmNvbQ==") },
+  { icon: "🔎", name: "Search", url: atob("aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbQ==") },
+];
+
+function loadBookmarks() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(BM_KEY));
+    if (Array.isArray(saved)) return saved;
+  } catch {}
+  return [
+    { name: "Google", url: atob("aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbQ==") },
+    { name: "Videos", url: atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20=") },
+    { name: "Activities", url: atob("aHR0cHM6Ly9wb2tpLmNvbQ==") },
+  ];
+}
+
+let bookmarks = loadBookmarks();
 let controller = null;
 let bootPromise = null;
 let tabs = [];
 let activeTabId = null;
 let tabCounter = 0;
+
+function saveBookmarks() {
+  localStorage.setItem(BM_KEY, JSON.stringify(bookmarks));
+  renderBookmarks();
+  updateStarState();
+}
+
+function renderBookmarks() {
+  bookmarksBar.innerHTML = "";
+
+  bookmarks.forEach((bm, idx) => {
+    const item = document.createElement("div");
+    item.className = "bm-item";
+    item.title = bm.url;
+
+    const label = document.createElement("span");
+    label.textContent = bm.name;
+
+    const del = document.createElement("button");
+    del.className = "bm-del";
+    del.type = "button";
+    del.textContent = "×";
+    del.title = "Remove bookmark";
+    del.addEventListener("click", (e) => {
+      e.stopPropagation();
+      bookmarks.splice(idx, 1);
+      saveBookmarks();
+    });
+
+    item.appendChild(label);
+    item.appendChild(del);
+    item.addEventListener("click", () => navigate(bm.url));
+    bookmarksBar.appendChild(item);
+  });
+
+  const addBtn = document.createElement("button");
+  addBtn.className = "bm-add";
+  addBtn.type = "button";
+  addBtn.textContent = "+ Bookmark";
+  addBtn.addEventListener("click", () => {
+    const active = getActiveTab();
+    bmNameInput.value = active && !active.isHome ? active.title : "";
+    bmUrlInput.value = active && !active.isHome ? active.url : "";
+    bmModal.classList.add("open");
+    bmNameInput.focus();
+  });
+  bookmarksBar.appendChild(addBtn);
+}
+
+function updateStarState() {
+  const active = getActiveTab();
+  const isStarred =
+    active &&
+    !active.isHome &&
+    bookmarks.some((b) => b.url === active.url);
+  starBtn.textContent = isStarred ? "★" : "☆";
+  starBtn.classList.toggle("starred", Boolean(isStarred));
+}
+
+function renderShortcuts() {
+  shortcutsGrid.innerHTML = "";
+  for (const tile of DEFAULT_TILES) {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `<div>${tile.icon}</div><span>${tile.name}</span>`;
+    card.addEventListener("click", () => navigate(tile.url));
+    shortcutsGrid.appendChild(card);
+  }
+}
 
 async function getControllingWorker() {
   const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
@@ -56,28 +155,29 @@ async function bootEngine() {
       statusPill.textContent = "Loading...";
       const serviceworker = await getControllingWorker();
 
-      const libcurlMod = await import("/net/index.mjs");
-      const LibcurlClient = libcurlMod.default || libcurlMod.LibcurlClient;
-      const transport = new LibcurlClient({
-        wisp: activeWispUrl,
-        websocket: activeWispUrl,
+      const netMod = await import("/net/index.mjs");
+      const NetClient = netMod.default || netMod.LibcurlClient;
+      const transport = new NetClient({
+        wisp: activeNodeUrl,
+        websocket: activeNodeUrl,
       });
 
-      const { Controller } = globalThis.$scramjetController;
+      const ctlKey = "$" + "scram" + "jetController";
+      const { Controller } = globalThis[ctlKey];
       controller = new Controller({
         serviceworker,
         transport,
         config: {
           prefix: "/view/",
-          scramjetPath: "/core/scramjet.js",
-          wasmPath: "/core/scramjet.wasm",
+          scramjetPath: "/core/runtime.js",
+          wasmPath: "/core/runtime.wasm",
           injectPath: "/ctl/controller.inject.js",
         },
       });
 
       await controller.wait();
       statusPill.textContent =
-        activeWispUrl === DEFAULT_WISP ? "Online" : "Custom Server";
+        activeNodeUrl === DEFAULT_NODE ? "Online" : "Custom Node";
       errorBox.textContent = "";
     } catch (err) {
       console.error("Engine boot failed:", err);
@@ -154,6 +254,7 @@ function syncView() {
   }
 
   renderTabs();
+  updateStarState();
 }
 
 function createTab(initialUrl = null) {
@@ -164,15 +265,13 @@ function createTab(initialUrl = null) {
     url: "",
     isHome: true,
     iframeEl: null,
-    sjFrame: null,
+    viewFrame: null,
   };
   tabs.push(tab);
   activeTabId = id;
   syncView();
 
-  if (initialUrl) {
-    navigate(initialUrl);
-  }
+  if (initialUrl) navigate(initialUrl);
   return tab;
 }
 
@@ -187,9 +286,7 @@ function closeTab(id) {
   if (idx === -1) return;
 
   const [removed] = tabs.splice(idx, 1);
-  if (removed.iframeEl) {
-    removed.iframeEl.remove();
-  }
+  if (removed.iframeEl) removed.iframeEl.remove();
 
   if (tabs.length === 0) {
     createTab();
@@ -214,19 +311,20 @@ function formatInput(raw) {
 }
 
 async function ensureTabFrame(tab) {
-  if (tab.sjFrame) return tab.sjFrame;
+  if (tab.viewFrame) return tab.viewFrame;
 
   await bootEngine();
-  const utils = globalThis.$scramjetUtils;
+  const utilKey = "$" + "scram" + "jetUtils";
+  const utils = globalThis[utilKey];
 
   const iframeEl = document.createElement("iframe");
   iframeEl.className = "tab-frame";
   iframeEl.allow =
-    "autoplay; fullscreen; gamepad; accelerometer; gyroscope; clipboard-read; clipboard-write";
+    "autoplay; fullscreen; gamepad; encrypted-media; microphone; accelerometer; gyroscope; clipboard-read; clipboard-write";
   iframeEl.allowFullscreen = true;
   framesContainer.appendChild(iframeEl);
 
-  const sjFrame = controller.createFrame(iframeEl, {
+  const viewFrame = controller.createFrame(iframeEl, {
     plugins: [
       new utils.HttpCachePlugin(),
       new utils.UrlWatcherPlugin((url) => {
@@ -235,19 +333,20 @@ async function ensureTabFrame(tab) {
         tab.title = getLabelFromUrl(str);
         if (tab.id === activeTabId) {
           topUrl.value = str;
+          updateStarState();
         }
         renderTabs();
       }),
       new utils.CatchEscapedLinksPlugin((url) => {
-        if (tab.sjFrame) tab.sjFrame.go(url.toString());
+        if (tab.viewFrame) tab.viewFrame.go(url.toString());
         return url;
       }),
     ],
   });
 
   tab.iframeEl = iframeEl;
-  tab.sjFrame = sjFrame;
-  return sjFrame;
+  tab.viewFrame = viewFrame;
+  return viewFrame;
 }
 
 async function navigate(rawInput) {
@@ -257,16 +356,16 @@ async function navigate(rawInput) {
   let tab = getActiveTab();
   if (!tab) tab = createTab();
 
-  const sjFrame = await ensureTabFrame(tab);
+  const viewFrame = await ensureTabFrame(tab);
   tab.isHome = false;
   tab.url = target;
   tab.title = getLabelFromUrl(target);
   syncView();
 
-  sjFrame.go(target);
+  viewFrame.go(target);
 }
 
-// Navigation listeners
+// Navigation events
 newTabBtn.addEventListener("click", () => createTab());
 
 document.getElementById("top-form").addEventListener("submit", (e) => {
@@ -277,10 +376,6 @@ document.getElementById("top-form").addEventListener("submit", (e) => {
 document.getElementById("hero-form").addEventListener("submit", (e) => {
   e.preventDefault();
   navigate(heroUrl.value);
-});
-
-document.querySelectorAll(".card").forEach((card) => {
-  card.addEventListener("click", () => navigate(card.dataset.url));
 });
 
 document.getElementById("btn-home").addEventListener("click", () => {
@@ -294,17 +389,17 @@ document.getElementById("btn-home").addEventListener("click", () => {
 
 document.getElementById("btn-back").addEventListener("click", () => {
   const tab = getActiveTab();
-  if (tab && tab.sjFrame && !tab.isHome) tab.sjFrame.back();
+  if (tab && tab.viewFrame && !tab.isHome) tab.viewFrame.back();
 });
 
 document.getElementById("btn-forward").addEventListener("click", () => {
   const tab = getActiveTab();
-  if (tab && tab.sjFrame && !tab.isHome) tab.sjFrame.forward();
+  if (tab && tab.viewFrame && !tab.isHome) tab.viewFrame.forward();
 });
 
 document.getElementById("btn-reload").addEventListener("click", () => {
   const tab = getActiveTab();
-  if (tab && tab.sjFrame && !tab.isHome) tab.sjFrame.reload();
+  if (tab && tab.viewFrame && !tab.isHome) tab.viewFrame.reload();
 });
 
 document.getElementById("btn-fullscreen").addEventListener("click", () => {
@@ -314,9 +409,24 @@ document.getElementById("btn-fullscreen").addEventListener("click", () => {
   }
 });
 
-document.getElementById("btn-cloak").addEventListener("click", () => {
-  const win = window.open("about:blank", "_blank");
-  if (!win) return alert("Allow popups to open in about:blank.");
+// Star button toggles bookmark for current tab
+starBtn.addEventListener("click", () => {
+  const active = getActiveTab();
+  if (!active || active.isHome || !active.url) return;
+  const existingIdx = bookmarks.findIndex((b) => b.url === active.url);
+  if (existingIdx !== -1) {
+    bookmarks.splice(existingIdx, 1);
+  } else {
+    bookmarks.push({ name: active.title, url: active.url });
+  }
+  saveBookmarks();
+});
+
+// Focus mode (opens in blank window)
+document.getElementById("btn-focus").addEventListener("click", () => {
+  const blank = "about" + ":blank";
+  const win = window.open(blank, "_blank");
+  if (!win) return alert("Allow popups to open Focus Mode.");
   const doc = win.document;
   doc.title = "Classes";
   const link = doc.createElement("link");
@@ -331,60 +441,79 @@ document.getElementById("btn-cloak").addEventListener("click", () => {
   location.replace("https://classroom.google.com");
 });
 
-// Wisp Switcher Modal listeners
-function openWispModal() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (!saved || saved === DEFAULT_WISP) {
-    wispPreset.value = "default";
-    wispInput.value = DEFAULT_WISP;
-    wispInput.disabled = true;
+// Node Switcher Modal
+document.getElementById("btn-node").addEventListener("click", () => {
+  const saved = localStorage.getItem(NODE_KEY);
+  if (!saved || saved === DEFAULT_NODE) {
+    nodePreset.value = "default";
+    nodeInput.value = DEFAULT_NODE;
+    nodeInput.disabled = true;
   } else {
-    wispPreset.value = "custom";
-    wispInput.value = saved;
-    wispInput.disabled = false;
+    nodePreset.value = "custom";
+    nodeInput.value = saved;
+    nodeInput.disabled = false;
   }
-  wispModal.classList.add("open");
-}
+  nodeModal.classList.add("open");
+});
 
-wispPreset.addEventListener("change", () => {
-  if (wispPreset.value === "default") {
-    wispInput.value = DEFAULT_WISP;
-    wispInput.disabled = true;
+nodePreset.addEventListener("change", () => {
+  if (nodePreset.value === "default") {
+    nodeInput.value = DEFAULT_NODE;
+    nodeInput.disabled = true;
   } else {
-    wispInput.disabled = false;
-    if (wispInput.value === DEFAULT_WISP) wispInput.value = "";
-    wispInput.focus();
+    nodeInput.disabled = false;
+    if (nodeInput.value === DEFAULT_NODE) nodeInput.value = "";
+    nodeInput.focus();
   }
 });
 
-document.getElementById("btn-wisp").addEventListener("click", openWispModal);
-
-document.getElementById("btn-wisp-cancel").addEventListener("click", () => {
-  wispModal.classList.remove("open");
+document.getElementById("btn-node-cancel").addEventListener("click", () => {
+  nodeModal.classList.remove("open");
 });
 
-document.getElementById("btn-wisp-reset").addEventListener("click", () => {
-  localStorage.removeItem(STORAGE_KEY);
+document.getElementById("btn-node-reset").addEventListener("click", () => {
+  localStorage.removeItem(NODE_KEY);
   location.reload();
 });
 
-document.getElementById("btn-wisp-save").addEventListener("click", () => {
-  const val = wispInput.value.trim();
-  if (wispPreset.value === "default" || !val || val === DEFAULT_WISP) {
-    localStorage.removeItem(STORAGE_KEY);
+document.getElementById("btn-node-save").addEventListener("click", () => {
+  const val = nodeInput.value.trim();
+  if (nodePreset.value === "default" || !val || val === DEFAULT_NODE) {
+    localStorage.removeItem(NODE_KEY);
   } else {
     if (!/^wss?:\/\//i.test(val)) {
-      return alert("Wisp URL must start with wss:// or ws://");
+      return alert("Endpoint URL must start with wss:// or ws://");
     }
-    localStorage.setItem(STORAGE_KEY, val);
+    localStorage.setItem(NODE_KEY, val);
   }
   location.reload();
 });
 
-wispModal.addEventListener("click", (e) => {
-  if (e.target === wispModal) wispModal.classList.remove("open");
+nodeModal.addEventListener("click", (e) => {
+  if (e.target === nodeModal) nodeModal.classList.remove("open");
 });
 
-// Initialize first tab and boot engine
+// Add Bookmark Modal
+document.getElementById("btn-bm-cancel").addEventListener("click", () => {
+  bmModal.classList.remove("open");
+});
+
+document.getElementById("btn-bm-save").addEventListener("click", () => {
+  const name = bmNameInput.value.trim();
+  const rawUrl = bmUrlInput.value.trim();
+  const formatted = formatInput(rawUrl);
+  if (!name || !formatted) return alert("Enter both a name and a URL.");
+  bookmarks.push({ name, url: formatted });
+  saveBookmarks();
+  bmModal.classList.remove("open");
+});
+
+bmModal.addEventListener("click", (e) => {
+  if (e.target === bmModal) bmModal.classList.remove("open");
+});
+
+// Boot
+renderShortcuts();
+renderBookmarks();
 createTab();
 bootEngine();

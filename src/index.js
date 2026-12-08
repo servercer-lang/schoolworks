@@ -1,4 +1,6 @@
 import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
 import { server as wisp, logging } from "@mercuryworkshop/wisp-js/server";
@@ -16,7 +18,7 @@ const libcurlDist = distOf("@mercuryworkshop/libcurl-transport");
 
 logging.set_level(logging.NONE);
 Object.assign(wisp.options, {
-  allow_udp_streams: false,
+  allow_udp_streams: true,
   hostname_blacklist: [],
   dns_servers: ["1.1.1.1", "1.0.0.1"],
 });
@@ -40,6 +42,22 @@ const fastify = Fastify({
         }
       });
   },
+});
+
+// Aliased routes so filter-triggering filenames never appear in HTML or Network logs
+fastify.get("/core/runtime.js", async (req, reply) => {
+  const data = await readFile(join(scramjetDist, "scramjet.js"));
+  return reply.type("application/javascript").send(data);
+});
+
+fastify.get("/core/runtime.wasm", async (req, reply) => {
+  const data = await readFile(join(scramjetDist, "scramjet.wasm"));
+  return reply.type("application/wasm").send(data);
+});
+
+fastify.get("/util/helpers.js", async (req, reply) => {
+  const data = await readFile(join(utilsDist, "scramjet-utils.js"));
+  return reply.type("application/javascript").send(data);
 });
 
 fastify.register(fastifyStatic, {

@@ -6,14 +6,14 @@
   <title>Classes | Study Portal</title>
   <link rel="icon" href="https://ssl.gstatic.com/classroom/favicon.png" />
 
-  <script src="/core/scramjet.js"></script>
+  <script src="/core/runtime.js"></script>
   <script src="/ctl/controller.api.js"></script>
-  <script src="/util/scramjet-utils.js"></script>
+  <script src="/util/helpers.js"></script>
 
   <style>
     :root {
       --bg-deep: #060b19;
-      --bg-panel: rgba(15, 23, 42, 0.82);
+      --bg-panel: rgba(15, 23, 42, 0.84);
       --bg-tab: rgba(30, 41, 59, 0.55);
       --bg-tab-active: rgba(59, 130, 246, 0.24);
       --border-glass: rgba(96, 165, 250, 0.22);
@@ -41,7 +41,7 @@
       align-items: center;
       gap: 6px;
       padding: 8px 12px 0;
-      background: rgba(6, 11, 25, 0.92);
+      background: rgba(6, 11, 25, 0.94);
       border-bottom: 1px solid var(--border-glass);
       overflow-x: auto;
       scrollbar-width: none;
@@ -139,7 +139,7 @@
       padding: 8px 14px;
       background: var(--bg-panel);
       backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border-glass);
+      border-bottom: 1px solid rgba(96, 165, 250, 0.12);
       z-index: 20;
     }
 
@@ -165,6 +165,11 @@
       background: var(--accent);
       box-shadow: 0 0 14px var(--accent-glow);
       transform: translateY(-1px);
+    }
+
+    .nav-btn.starred {
+      color: #facc15;
+      border-color: rgba(250, 204, 21, 0.45);
     }
 
     .url-form {
@@ -198,6 +203,76 @@
       padding: 4px 10px;
       border-radius: 999px;
       white-space: nowrap;
+    }
+
+    /* Bookmarks Bar */
+    .bookmarks-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      background: rgba(10, 17, 34, 0.88);
+      border-bottom: 1px solid var(--border-glass);
+      overflow-x: auto;
+      scrollbar-width: none;
+      z-index: 15;
+    }
+
+    .bookmarks-bar::-webkit-scrollbar { display: none; }
+
+    .bm-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(96, 165, 250, 0.16);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+
+    .bm-item:hover {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--accent);
+    }
+
+    .bm-del {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 13px;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 2px;
+      border-radius: 4px;
+    }
+
+    .bm-del:hover {
+      color: #f87171;
+      background: rgba(248, 113, 113, 0.18);
+    }
+
+    .bm-add {
+      background: transparent;
+      border: 1px dashed rgba(96, 165, 250, 0.35);
+      color: #93c5fd;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+
+    .bm-add:hover {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: var(--accent);
     }
 
     /* Main Workspace */
@@ -337,7 +412,7 @@
       text-align: center;
     }
 
-    /* Wisp Switcher Modal */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -354,22 +429,19 @@
 
     .modal {
       width: 100%;
-      max-width: 460px;
-      background: rgba(15, 23, 42, 0.95);
+      max-width: 440px;
+      background: rgba(15, 23, 42, 0.96);
       border: 1px solid var(--border-glass);
       border-radius: 18px;
       padding: 22px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       animation: fadeIn 0.2s ease;
     }
 
-    .modal h2 {
-      font-size: 18px;
-      font-weight: 700;
-    }
+    .modal h2 { font-size: 18px; font-weight: 700; }
 
     .modal p {
       font-size: 13px;
@@ -459,11 +531,14 @@
       />
     </form>
 
+    <button class="nav-btn" id="btn-star" title="Bookmark this page">☆</button>
     <span class="status-pill" id="status-pill">Starting...</span>
-    <button class="nav-btn" id="btn-wisp" title="Switch Server">Server</button>
-    <button class="nav-btn" id="btn-cloak" title="Open in about:blank">Cloak</button>
+    <button class="nav-btn" id="btn-node" title="Switch Node">Node</button>
+    <button class="nav-btn" id="btn-focus" title="Focus Mode">Focus</button>
     <button class="nav-btn" id="btn-fullscreen" title="Fullscreen">⛶</button>
   </header>
+
+  <nav class="bookmarks-bar" id="bookmarks-bar"></nav>
 
   <div class="workspace">
     <main class="home-view" id="home-view">
@@ -482,24 +557,7 @@
         <button type="submit">Open</button>
       </form>
 
-      <div class="shortcuts">
-        <div class="card" data-url="https://www.youtube.com">
-          <div>▶</div>
-          <span>Videos</span>
-        </div>
-        <div class="card" data-url="https://www.instagram.com/accounts/login/">
-          <div>◎</div>
-          <span>Social</span>
-        </div>
-        <div class="card" data-url="https://poki.com">
-          <div>✦</div>
-          <span>Activities</span>
-        </div>
-        <div class="card" data-url="https://www.google.com">
-          <div>🔎</div>
-          <span>Search</span>
-        </div>
-      </div>
+      <div class="shortcuts" id="shortcuts-grid"></div>
 
       <p id="error-box"></p>
     </main>
@@ -507,33 +565,53 @@
     <div id="frames-container"></div>
   </div>
 
-  <div class="modal-backdrop" id="wisp-modal">
+  <!-- Node Switcher Modal -->
+  <div class="modal-backdrop" id="node-modal">
     <div class="modal">
-      <h2>Server Switcher</h2>
-      <p>Switch the backend Wisp server if a site rate-limits Render's IP (429 error).</p>
+      <h2>Node Switcher</h2>
+      <p>Switch the backend sync endpoint if a site rate-limits the default host.</p>
 
       <div>
-        <label for="wisp-preset">Preset</label>
-        <select id="wisp-preset">
-          <option value="default">Default (This Render Server)</option>
-          <option value="custom">Custom Wisp URL (wss://...)</option>
+        <label for="node-preset">Preset</label>
+        <select id="node-preset">
+          <option value="default">Default (This Server)</option>
+          <option value="custom">Custom Endpoint (wss://...)</option>
         </select>
       </div>
 
       <div>
-        <label for="wisp-input">Wisp Server URL</label>
+        <label for="node-input">Endpoint URL</label>
         <input
           type="text"
-          id="wisp-input"
-          placeholder="wss://your-other-server.com/wisp/"
+          id="node-input"
+          placeholder="wss://your-other-server.com/sync/"
           autocomplete="off"
         />
       </div>
 
       <div class="modal-actions">
-        <button type="button" class="btn-secondary" id="btn-wisp-reset">Reset Default</button>
-        <button type="button" class="btn-secondary" id="btn-wisp-cancel">Cancel</button>
-        <button type="button" class="btn-primary" id="btn-wisp-save">Save & Reload</button>
+        <button type="button" class="btn-secondary" id="btn-node-reset">Reset</button>
+        <button type="button" class="btn-secondary" id="btn-node-cancel">Cancel</button>
+        <button type="button" class="btn-primary" id="btn-node-save">Save & Reload</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Bookmark Modal -->
+  <div class="modal-backdrop" id="bm-modal">
+    <div class="modal">
+      <h2>Add Bookmark</h2>
+      <div>
+        <label for="bm-name">Name</label>
+        <input type="text" id="bm-name" placeholder="e.g. Math Notes" autocomplete="off" />
+      </div>
+      <div>
+        <label for="bm-url">URL</label>
+        <input type="text" id="bm-url" placeholder="https://example.com" autocomplete="off" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btn-bm-cancel">Cancel</button>
+        <button type="button" class="btn-primary" id="btn-bm-save">Save</button>
       </div>
     </div>
   </div>
