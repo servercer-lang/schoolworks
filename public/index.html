@@ -13,7 +13,9 @@
   <style>
     :root {
       --bg-deep: #060b19;
-      --bg-panel: rgba(15, 23, 42, 0.78);
+      --bg-panel: rgba(15, 23, 42, 0.82);
+      --bg-tab: rgba(30, 41, 59, 0.55);
+      --bg-tab-active: rgba(59, 130, 246, 0.24);
       --border-glass: rgba(96, 165, 250, 0.22);
       --accent: #3b82f6;
       --accent-glow: rgba(59, 130, 246, 0.45);
@@ -33,11 +35,108 @@
       flex-direction: column;
     }
 
+    /* Tab Strip */
+    .tab-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px 0;
+      background: rgba(6, 11, 25, 0.92);
+      border-bottom: 1px solid var(--border-glass);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tab-bar::-webkit-scrollbar { display: none; }
+
+    .tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 120px;
+      max-width: 210px;
+      height: 34px;
+      padding: 0 10px 0 12px;
+      border-radius: 10px 10px 0 0;
+      background: var(--bg-tab);
+      border: 1px solid transparent;
+      border-bottom: none;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .tab:hover {
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text-main);
+    }
+
+    .tab.active {
+      background: var(--bg-tab-active);
+      border-color: var(--border-glass);
+      color: var(--text-main);
+      box-shadow: 0 -2px 14px rgba(59, 130, 246, 0.18);
+    }
+
+    .tab-title {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tab-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      line-height: 1;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-close:hover {
+      background: rgba(248, 113, 113, 0.22);
+      color: #f87171;
+    }
+
+    .new-tab-btn {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid var(--border-glass);
+      color: var(--text-main);
+      width: 30px;
+      height: 28px;
+      margin-bottom: 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: all 0.18s ease;
+    }
+
+    .new-tab-btn:hover {
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    /* Navigation Bar */
     .topbar {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px 16px;
+      gap: 8px;
+      padding: 8px 14px;
       background: var(--bg-panel);
       backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border-glass);
@@ -56,9 +155,10 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
       transition: all 0.2s ease;
+      white-space: nowrap;
     }
 
     .nav-btn:hover {
@@ -74,9 +174,9 @@
 
     .url-input {
       width: 100%;
-      height: 38px;
-      padding: 0 16px;
-      border-radius: 12px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
       border: 1px solid var(--border-glass);
       background: rgba(2, 6, 23, 0.78);
       color: var(--text-main);
@@ -100,16 +200,28 @@
       white-space: nowrap;
     }
 
-    .home-view {
+    /* Main Workspace */
+    .workspace {
+      position: relative;
       flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .home-view {
+      position: absolute;
+      inset: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 24px;
-      gap: 30px;
-      animation: fadeIn 0.35s ease;
+      gap: 28px;
+      animation: fadeIn 0.3s ease;
+      z-index: 5;
     }
+
+    .home-view.hidden { display: none; }
 
     .brand { text-align: center; }
 
@@ -199,13 +311,24 @@
       margin-top: 6px;
     }
 
-    #viewport {
-      display: none;
+    #frames-container {
+      position: relative;
       flex: 1;
       width: 100%;
+      height: 100%;
+    }
+
+    .tab-frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       border: none;
       background: #fff;
+      display: none;
     }
+
+    .tab-frame.active { display: block; }
 
     #error-box {
       color: #f87171;
@@ -214,13 +337,112 @@
       text-align: center;
     }
 
+    /* Wisp Switcher Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border-glass);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal h2 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .modal p {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .modal label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #93c5fd;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .modal input, .modal select {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-glass);
+      background: rgba(2, 6, 23, 0.85);
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .modal input:focus, .modal select:focus {
+      border-color: var(--accent);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid var(--border-glass);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { background: #2563eb; }
+
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(8px); }
+      from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
   </style>
 </head>
 <body>
+  <div class="tab-bar" id="tab-bar">
+    <button class="new-tab-btn" id="btn-new-tab" title="New Tab">+</button>
+  </div>
+
   <header class="topbar">
     <button class="nav-btn" id="btn-home" title="Home">⌂</button>
     <button class="nav-btn" id="btn-back" title="Back">←</button>
@@ -238,53 +460,83 @@
     </form>
 
     <span class="status-pill" id="status-pill">Starting...</span>
+    <button class="nav-btn" id="btn-wisp" title="Switch Server">Server</button>
     <button class="nav-btn" id="btn-cloak" title="Open in about:blank">Cloak</button>
     <button class="nav-btn" id="btn-fullscreen" title="Fullscreen">⛶</button>
   </header>
 
-  <main class="home-view" id="home-view">
-    <div class="brand">
-      <h1>Study Portal</h1>
-      <p>Fast research workspace and resource viewer</p>
+  <div class="workspace">
+    <main class="home-view" id="home-view">
+      <div class="brand">
+        <h1>Study Portal</h1>
+        <p>Fast research workspace and resource viewer</p>
+      </div>
+
+      <form class="hero-search" id="hero-form">
+        <input
+          type="text"
+          id="hero-url"
+          placeholder="Search Google or enter a web address..."
+          autocomplete="off"
+        />
+        <button type="submit">Open</button>
+      </form>
+
+      <div class="shortcuts">
+        <div class="card" data-url="https://www.youtube.com">
+          <div>▶</div>
+          <span>Videos</span>
+        </div>
+        <div class="card" data-url="https://www.instagram.com/accounts/login/">
+          <div>◎</div>
+          <span>Social</span>
+        </div>
+        <div class="card" data-url="https://poki.com">
+          <div>✦</div>
+          <span>Activities</span>
+        </div>
+        <div class="card" data-url="https://www.google.com">
+          <div>🔎</div>
+          <span>Search</span>
+        </div>
+      </div>
+
+      <p id="error-box"></p>
+    </main>
+
+    <div id="frames-container"></div>
+  </div>
+
+  <div class="modal-backdrop" id="wisp-modal">
+    <div class="modal">
+      <h2>Server Switcher</h2>
+      <p>Switch the backend Wisp server if a site rate-limits Render's IP (429 error).</p>
+
+      <div>
+        <label for="wisp-preset">Preset</label>
+        <select id="wisp-preset">
+          <option value="default">Default (This Render Server)</option>
+          <option value="custom">Custom Wisp URL (wss://...)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="wisp-input">Wisp Server URL</label>
+        <input
+          type="text"
+          id="wisp-input"
+          placeholder="wss://your-other-server.com/wisp/"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btn-wisp-reset">Reset Default</button>
+        <button type="button" class="btn-secondary" id="btn-wisp-cancel">Cancel</button>
+        <button type="button" class="btn-primary" id="btn-wisp-save">Save & Reload</button>
+      </div>
     </div>
-
-    <form class="hero-search" id="hero-form">
-      <input
-        type="text"
-        id="hero-url"
-        placeholder="Search Google or enter a web address..."
-        autocomplete="off"
-      />
-      <button type="submit">Open</button>
-    </form>
-
-    <div class="shortcuts">
-      <div class="card" data-url="https://www.youtube.com">
-        <div>▶</div>
-        <span>Videos</span>
-      </div>
-      <div class="card" data-url="https://www.instagram.com/accounts/login/">
-        <div>◎</div>
-        <span>Social</span>
-      </div>
-      <div class="card" data-url="https://poki.com">
-        <div>✦</div>
-        <span>Activities</span>
-      </div>
-      <div class="card" data-url="https://www.google.com">
-        <div>🔎</div>
-        <span>Search</span>
-      </div>
-    </div>
-
-    <p id="error-box"></p>
-  </main>
-
-  <iframe
-    id="viewport"
-    allow="autoplay; fullscreen; gamepad; pointer-lock; accelerometer; gyroscope; clipboard-read; clipboard-write"
-    allowfullscreen
-  ></iframe>
+  </div>
 
   <script type="module" src="/index.js"></script>
 </body>
