@@ -1,9 +1,9 @@
 // ================= KEY SYSTEM CONFIG =================
 const KEY_CONFIG = {
   enabled: true, // Set to false to turn off the lock screen anytime
-  checkpointUrl: "https://work.ink/3e54/proxy-apps", // Paste your Work.ink or Linkvertise URL
-  unlockMatch: "portal_unlock=true", // Set your Work.ink destination URL to: https://example.com/?portal_unlock=true
-  manualCode: "STUDYWITHME123", // Backup code you can type in or share with friends
+  checkpointUrl: "https://work.ink/3e54/proxy-apps", // Paste your Work.ink URL here
+  secretSalt: "STUDY_PORTAL_2026", // Used to generate today's rotating 24h code
+  manualCode: "STUDY24", // Permanent backup code
   durationHours: 24,
 };
 // =====================================================
@@ -88,60 +88,67 @@ let bookmarks = loadBookmarks();
 let historyItems = loadHistory();
 let controller = null;
 let bootPromise = null;
-let verifyViewFrame = null;
 let tabs = [];
 let activeTabId = null;
 let tabCounter = 0;
 
 // ================= 24-HOUR KEY SYSTEM =================
+function getDailyCode() {
+  const day = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
+  const seed = `${KEY_CONFIG.secretSalt}-${day}`;
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const num = ((hash >>> 0) % 900000) + 100000;
+  return `SP-${num}`;
+}
+
 function hasValidPass() {
   if (!KEY_CONFIG.enabled) return true;
   const exp = Number(localStorage.getItem(PASS_KEY) || 0);
   return Date.now() < exp;
 }
 
-function grantPass() {
+function grantPass(showDailyCode = false) {
   const expiresAt = Date.now() + KEY_CONFIG.durationHours * 60 * 60 * 1000;
   localStorage.setItem(PASS_KEY, String(expiresAt));
   verifyShell.classList.remove("open");
   accessGate.classList.remove("open");
   verifyFrameEl.src = "about:blank";
   gateError.textContent = "";
+
+  if (showDailyCode) {
+    errorBox.style.color = "#60a5fa";
+    errorBox.textContent = `24-Hour Pass Active — Today's Code (for other devices): ${getDailyCode()}`;
+  }
+
   if (tabs.length === 0) restoreSession();
 }
 
-async function startInBrowserCheckpoint() {
-  gateError.textContent = "Starting secure verification...";
-  try {
-    await bootEngine();
-    const utilKey = "$" + "scram" + "jetUtils";
-    const utils = globalThis[utilKey];
-
-    if (!verifyViewFrame) {
-      verifyViewFrame = controller.createFrame(verifyFrameEl, {
-        plugins: [
-          new utils.UrlWatcherPlugin((url) => {
-            if (url.toString().includes(KEY_CONFIG.unlockMatch)) {
-              grantPass();
-            }
-          }),
-          new utils.CatchEscapedLinksPlugin((url) => {
-            if (verifyViewFrame) verifyViewFrame.go(url.toString());
-            return url;
-          }),
-        ],
-      });
-    }
-
-    verifyShell.classList.add("open");
-    gateError.textContent = "";
-    verifyViewFrame.go(KEY_CONFIG.checkpointUrl);
-  } catch (err) {
-    gateError.textContent = "Failed to load verification: " + (err.message || err);
+function checkUrlUnlock() {
+  const params = new URLSearchParams(location.search);
+  if (params.get("portal_unlock") === "true") {
+    history.replaceState({}, "", location.pathname);
+    grantPass(true);
+    return true;
   }
+  return false;
 }
 
-document.getElementById("btn-get-key").addEventListener("click", startInBrowserCheckpoint);
+function startDirectCheckpoint() {
+  const win = window.open(KEY_CONFIG.checkpointUrl, "_blank");
+  if (!win) {
+    location.href = KEY_CONFIG.checkpointUrl;
+    return;
+  }
+  gateError.style.color = "#93c5fd";
+  gateError.textContent =
+    "Finish the check in the new tab — it will redirect back and unlock automatically.";
+}
+
+document.getElementById("btn-get-key").addEventListener("click", startDirectCheckpoint);
 
 document.getElementById("btn-verify-cancel").addEventListener("click", () => {
   verifyShell.classList.remove("open");
@@ -150,11 +157,15 @@ document.getElementById("btn-verify-cancel").addEventListener("click", () => {
 
 document.getElementById("gate-form").addEventListener("submit", (e) => {
   e.preventDefault();
-  const entered = gateCodeInput.value.trim();
-  if (entered.toUpperCase() === KEY_CONFIG.manualCode.toUpperCase()) {
+  const entered = gateCodeInput.value.trim().toUpperCase();
+  const validManual = KEY_CONFIG.manualCode.toUpperCase();
+  const validDaily = getDailyCode().toUpperCase();
+
+  if (entered === validManual || entered === validDaily) {
     gateCodeInput.value = "";
-    grantPass();
+    grantPass(false);
   } else {
+    gateError.style.color = "#f87171";
     gateError.textContent = "Invalid access code.";
   }
 });
@@ -376,10 +387,10 @@ async function bootEngine() {
       await controller.wait();
       statusPill.textContent =
         activeNodeUrl === DEFAULT_NODE ? "Online" : "Custom Node";
-      errorBox.textContent = "";
     } catch (err) {
       console.error("Engine boot failed:", err);
       statusPill.textContent = "Error";
+      errorBox.style.color = "#f87171";
       errorBox.textContent = err.message || String(err);
       bootPromise = null;
       throw err;
@@ -735,7 +746,7 @@ starBtn.addEventListener("click", () => {
 document.getElementById("btn-focus").addEventListener("click", () => {
   const blank = "about" + ":blank";
   const win = window.open(blank, "_blank");
-  if (!win) return alert("Allow popups to open Focus Mode.");
+  if (!win) return alert("Allow popups to open Popout Mode.");
   const doc = win.document;
   doc.title = "Classes";
   const link = doc.createElement("link");
@@ -825,7 +836,9 @@ bmModal.addEventListener("click", (e) => {
 renderShortcuts();
 renderBookmarks();
 
-if (!hasValidPass()) {
+const unlockedViaUrl = checkUrlUnlock();
+
+if (!unlockedViaUrl && !hasValidPass()) {
   accessGate.classList.add("open");
   bootEngine();
 } else {
