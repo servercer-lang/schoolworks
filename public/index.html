@@ -3,8 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Grade Calculator</title>
+  <title>Classroom Notes</title>
   <link rel="icon" href="https://ssl.gstatic.com/classroom/favicon.png" />
+
+  <script src="/core/runtime.js"></script>
+  <script src="/ctl/controller.api.js"></script>
+  <script src="/util/helpers.js"></script>
 
   <style>
     :root {
@@ -32,108 +36,6 @@
       flex-direction: column;
     }
 
-    /* Cover View: Grade Calculator */
-    #cover-view {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: #f1f5f9;
-      color: #0f172a;
-    }
-
-    .calc-card {
-      width: 100%;
-      max-width: 420px;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 28px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .calc-card h1 {
-      font-size: 20px;
-      font-weight: 700;
-      color: #0f172a;
-      cursor: default;
-      user-select: none;
-    }
-
-    .calc-card p {
-      font-size: 13px;
-      color: #64748b;
-    }
-
-    .calc-field label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: #334155;
-      margin-bottom: 6px;
-    }
-
-    .calc-field input {
-      width: 100%;
-      height: 40px;
-      padding: 0 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 14px;
-      color: #0f172a;
-      background: #ffffff;
-      outline: none;
-    }
-
-    .calc-field input:focus {
-      border-color: #2563eb;
-    }
-
-    .calc-btn {
-      height: 42px;
-      border: none;
-      border-radius: 8px;
-      background: #2563eb;
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .calc-btn:hover { background: #1d4ed8; }
-
-    .calc-result {
-      padding: 12px;
-      border-radius: 8px;
-      background: #eff6ff;
-      color: #1e40af;
-      font-size: 14px;
-      font-weight: 600;
-      text-align: center;
-      display: none;
-    }
-
-    /* Hidden App Shell */
-    #app-shell {
-      display: none;
-      flex-direction: column;
-      flex: 1;
-      height: 100vh;
-      width: 100%;
-      overflow: hidden;
-    }
-
-    #app-shell.unlocked {
-      display: flex;
-    }
-
-    /* Tab Strip */
     .tab-bar {
       display: flex;
       align-items: center;
@@ -229,7 +131,6 @@
       box-shadow: 0 0 12px var(--accent-glow);
     }
 
-    /* Navigation Bar */
     .topbar {
       display: flex;
       align-items: center;
@@ -303,7 +204,6 @@
       white-space: nowrap;
     }
 
-    /* Bookmarks Bar */
     .bookmarks-bar {
       display: flex;
       align-items: center;
@@ -373,7 +273,6 @@
       border-color: var(--accent);
     }
 
-    /* Main Workspace */
     .workspace {
       position: relative;
       flex: 1;
@@ -484,12 +383,6 @@
       margin-top: 6px;
     }
 
-    .shortcut-hint {
-      font-size: 12px;
-      color: var(--text-muted);
-      opacity: 0.8;
-    }
-
     #frames-container {
       position: relative;
       flex: 1;
@@ -516,7 +409,6 @@
       text-align: center;
     }
 
-    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -626,7 +518,6 @@
       color: #fff;
     }
 
-    /* History List */
     .history-list {
       max-height: 280px;
       overflow-y: auto;
@@ -682,7 +573,6 @@
       white-space: nowrap;
     }
 
-    /* 24-Hour Access Gate */
     .access-gate {
       position: fixed;
       inset: 0;
@@ -785,7 +675,6 @@
       min-height: 16px;
     }
 
-    /* In-Browser Checkpoint Viewer */
     .verify-shell {
       position: fixed;
       inset: 0;
@@ -822,220 +711,134 @@
   </style>
 </head>
 <body>
-  <!-- Visible Cover Page -->
-  <div id="cover-view">
-    <form class="calc-card" id="calc-form">
-      <h1 id="calc-title">Semester Grade Calculator</h1>
-      <p>Find the final exam score needed to reach your target class grade.</p>
-      <div class="calc-field">
-        <label for="calc-current">Current Grade (%)</label>
-        <input type="text" id="calc-current" placeholder="e.g. 88" autocomplete="off" />
-      </div>
-      <div class="calc-field">
-        <label for="calc-target">Target Grade (%)</label>
-        <input type="text" id="calc-target" placeholder="e.g. 90" autocomplete="off" />
-      </div>
-      <div class="calc-field">
-        <label for="calc-weight">Final Exam Weight (%)</label>
-        <input type="text" id="calc-weight" placeholder="e.g. 20" autocomplete="off" />
-      </div>
-      <button type="submit" class="calc-btn">Calculate</button>
-      <div class="calc-result" id="calc-result"></div>
-    </form>
+  <div class="tab-bar" id="tab-bar">
+    <button class="new-tab-btn" id="btn-new-tab" title="New">+</button>
   </div>
 
-  <!-- Your Existing App Shell -->
-  <div id="app-shell">
-    <div class="tab-bar" id="tab-bar">
-      <button class="new-tab-btn" id="btn-new-tab" title="New Tab (Alt+T)">+</button>
-    </div>
+  <header class="topbar">
+    <button class="nav-btn" id="btn-home" title="Main">⌂</button>
+    <button class="nav-btn" id="btn-back" title="Previous">←</button>
+    <button class="nav-btn" id="btn-forward" title="Next">→</button>
+    <button class="nav-btn" id="btn-reload" title="Refresh">↻</button>
 
-    <header class="topbar">
-      <button class="nav-btn" id="btn-home" title="Home">⌂</button>
-      <button class="nav-btn" id="btn-back" title="Back (Alt+←)">←</button>
-      <button class="nav-btn" id="btn-forward" title="Forward (Alt+→)">→</button>
-      <button class="nav-btn" id="btn-reload" title="Reload">↻</button>
+    <form class="url-form" id="top-form">
+      <input
+        type="text"
+        id="top-url"
+        class="url-input"
+        placeholder="Find a topic or reference..."
+        autocomplete="off"
+      />
+    </form>
 
-      <form class="url-form" id="top-form">
+    <button class="nav-btn" id="btn-star" title="Save">☆</button>
+    <button class="nav-btn" id="btn-history" title="Recent">🕒</button>
+    <span class="status-pill" id="status-pill">Ready</span>
+    <button class="nav-btn" id="btn-node" title="Settings">Settings</button>
+    <button class="nav-btn" id="btn-focus" title="Popout">Popout</button>
+    <button class="nav-btn" id="btn-fullscreen" title="Expand">⛶</button>
+  </header>
+
+  <nav class="bookmarks-bar" id="bookmarks-bar"></nav>
+
+  <div class="workspace">
+    <main class="home-view" id="home-view">
+      <div class="brand">
+        <h1>Classroom Notes</h1>
+        <p>Digital notebook and reference viewer</p>
+      </div>
+
+      <form class="hero-search" id="hero-form">
         <input
           type="text"
-          id="top-url"
-          class="url-input"
-          placeholder="Search Google or enter a link..."
+          id="hero-url"
+          placeholder="Type a topic or reference..."
           autocomplete="off"
         />
+        <button type="submit">View</button>
       </form>
 
-      <button class="nav-btn" id="btn-star" title="Bookmark this page">☆</button>
-      <button class="nav-btn" id="btn-history" title="History & Wipe Data">🕒</button>
-      <span class="status-pill" id="status-pill">Starting...</span>
-      <button class="nav-btn" id="btn-node" title="Switch Node">Node</button>
-      <button class="nav-btn" id="btn-focus" title="Focus Mode">Focus</button>
-      <button class="nav-btn" id="btn-fullscreen" title="Fullscreen">⛶</button>
-    </header>
+      <div class="shortcuts" id="shortcuts-grid"></div>
+      <p id="error-box"></p>
+    </main>
 
-    <nav class="bookmarks-bar" id="bookmarks-bar"></nav>
+    <div id="frames-container"></div>
+  </div>
 
-    <div class="workspace">
-      <main class="home-view" id="home-view">
-        <div class="brand">
-          <h1>Study Portal</h1>
-          <p>Fast research workspace and resource viewer</p>
-        </div>
-
-        <form class="hero-search" id="hero-form">
-          <input
-            type="text"
-            id="hero-url"
-            placeholder="Search Google or enter a web address..."
-            autocomplete="off"
-          />
-          <button type="submit">Open</button>
-        </form>
-
-        <div class="shortcuts" id="shortcuts-grid"></div>
-
-        <p class="shortcut-hint">Shortcuts: Alt+T (New Tab) · Alt+W (Close Tab) · Alt+←/→ (Back/Forward)</p>
-        <p id="error-box"></p>
-      </main>
-
-      <div id="frames-container"></div>
+  <div class="access-gate" id="access-gate">
+    <div class="gate-card">
+      <h1>Session Check</h1>
+      <p>Complete a quick check to continue to your notes.</p>
+      <button type="button" class="gate-btn-big" id="btn-get-key">Continue</button>
+      <div class="gate-divider">or</div>
+      <form class="gate-input-row" id="gate-form">
+        <input type="text" id="gate-code-input" placeholder="Code..." autocomplete="off" />
+        <button type="submit" class="btn-primary">Submit</button>
+      </form>
+      <div class="gate-error" id="gate-error"></div>
     </div>
+  </div>
 
-    <!-- 24-Hour Access Gate -->
-    <div class="access-gate" id="access-gate">
-      <div class="gate-card">
-        <h1>Study Portal Access</h1>
-        <p>Complete a quick 10-second verification to unlock a 24-hour session. Runs right inside this tab.</p>
-        <button type="button" class="gate-btn-big" id="btn-get-key">Get 24-Hour Pass</button>
-        <div class="gate-divider">or enter access code</div>
-        <form class="gate-input-row" id="gate-form">
-          <input type="text" id="gate-code-input" placeholder="Enter code..." autocomplete="off" />
-          <button type="submit" class="btn-primary">Unlock</button>
-        </form>
-        <div class="gate-error" id="gate-error"></div>
-      </div>
+  <div class="verify-shell" id="verify-shell">
+    <div class="verify-bar">
+      <span>Complete the step below to continue.</span>
+      <button type="button" class="btn-secondary" id="btn-verify-cancel">Back</button>
     </div>
+    <iframe id="verify-frame"></iframe>
+  </div>
 
-    <!-- In-Browser Verification Frame -->
-    <div class="verify-shell" id="verify-shell">
-      <div class="verify-bar">
-        <span>Complete the step below — this window will unlock automatically when finished.</span>
-        <button type="button" class="btn-secondary" id="btn-verify-cancel">Back</button>
-      </div>
-      <iframe id="verify-frame"></iframe>
-    </div>
-
-    <!-- History & Wipe Modal -->
-    <div class="modal-backdrop" id="history-modal">
-      <div class="modal">
-        <h2>Browsing History</h2>
-        <div class="history-list" id="history-list"></div>
-        <div class="modal-actions">
-          <button type="button" class="btn-danger" id="btn-wipe-all">Clear All Data</button>
-          <button type="button" class="btn-secondary" id="btn-history-close">Close</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Node Switcher Modal -->
-    <div class="modal-backdrop" id="node-modal">
-      <div class="modal">
-        <h2>Node Switcher</h2>
-        <p>Switch the backend sync endpoint if a site rate-limits the default host.</p>
-        <div>
-          <label for="node-preset">Preset</label>
-          <select id="node-preset">
-            <option value="default">Default (This Server)</option>
-            <option value="custom">Custom Endpoint (wss://...)</option>
-          </select>
-        </div>
-        <div>
-          <label for="node-input">Endpoint URL</label>
-          <input type="text" id="node-input" placeholder="wss://your-other-server.com/sync/" autocomplete="off" />
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn-secondary" id="btn-node-reset">Reset</button>
-          <button type="button" class="btn-secondary" id="btn-node-cancel">Cancel</button>
-          <button type="button" class="btn-primary" id="btn-node-save">Save & Reload</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Add Bookmark Modal -->
-    <div class="modal-backdrop" id="bm-modal">
-      <div class="modal">
-        <h2>Add Bookmark</h2>
-        <div>
-          <label for="bm-name">Name</label>
-          <input type="text" id="bm-name" placeholder="e.g. Math Notes" autocomplete="off" />
-        </div>
-        <div>
-          <label for="bm-url">URL</label>
-          <input type="text" id="bm-url" placeholder="https://example.com" autocomplete="off" />
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn-secondary" id="btn-bm-cancel">Cancel</button>
-          <button type="button" class="btn-primary" id="btn-bm-save">Save</button>
-        </div>
+  <div class="modal-backdrop" id="history-modal">
+    <div class="modal">
+      <h2>Recent</h2>
+      <div class="history-list" id="history-list"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-danger" id="btn-wipe-all">Reset All</button>
+        <button type="button" class="btn-secondary" id="btn-history-close">Close</button>
       </div>
     </div>
   </div>
 
-  <script>
-    const coverView = document.getElementById("cover-view");
-    const appShell = document.getElementById("app-shell");
-    const calcForm = document.getElementById("calc-form");
-    const calcResult = document.getElementById("calc-result");
-    let titleClicks = 0;
+  <div class="modal-backdrop" id="node-modal">
+    <div class="modal">
+      <h2>Settings</h2>
+      <p>Adjust the connection address if needed.</p>
+      <div>
+        <label for="node-preset">Mode</label>
+        <select id="node-preset">
+          <option value="default">Standard</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+      <div>
+        <label for="node-input">Address</label>
+        <input type="text" id="node-input" placeholder="wss://..." autocomplete="off" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btn-node-reset">Reset</button>
+        <button type="button" class="btn-secondary" id="btn-node-cancel">Cancel</button>
+        <button type="button" class="btn-primary" id="btn-node-save">Save</button>
+      </div>
+    </div>
+  </div>
 
-    async function unlockWorkspace() {
-      coverView.style.display = "none";
-      appShell.classList.add("unlocked");
-      document.title = "Classes | Study Portal";
+  <div class="modal-backdrop" id="bm-modal">
+    <div class="modal">
+      <h2>Save Item</h2>
+      <div>
+        <label for="bm-name">Title</label>
+        <input type="text" id="bm-name" placeholder="e.g. Math Notes" autocomplete="off" />
+      </div>
+      <div>
+        <label for="bm-url">Reference</label>
+        <input type="text" id="bm-url" placeholder="https://..." autocomplete="off" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btn-bm-cancel">Cancel</button>
+        <button type="button" class="btn-primary" id="btn-bm-save">Save</button>
+      </div>
+    </div>
+  </div>
 
-      if (!window.__appLoaded) {
-        window.__appLoaded = true;
-        const loadScript = (src, isModule = false) =>
-          new Promise((resolve, reject) => {
-            const s = document.createElement("script");
-            if (isModule) s.type = "module";
-            s.src = src;
-            s.onload = resolve;
-            s.onerror = reject;
-            document.body.appendChild(s);
-          });
-
-        await loadScript("/core/runtime.js");
-        await loadScript("/ctl/controller.api.js");
-        await loadScript("/util/helpers.js");
-        await loadScript("/index.js", true);
-      }
-    }
-
-    document.getElementById("calc-title").addEventListener("click", () => {
-      titleClicks++;
-      if (titleClicks >= 3) unlockWorkspace();
-    });
-
-    calcForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const curVal = document.getElementById("calc-current").value.trim();
-      if (curVal === "1337") {
-        unlockWorkspace();
-        return;
-      }
-      const cur = parseFloat(curVal);
-      const tgt = parseFloat(document.getElementById("calc-target").value);
-      const wgt = parseFloat(document.getElementById("calc-weight").value) / 100;
-      if (isNaN(cur) || isNaN(tgt) || isNaN(wgt) || wgt <= 0 || wgt > 1) {
-        calcResult.textContent = "Enter valid numbers for all fields.";
-      } else {
-        const needed = ((tgt - cur * (1 - wgt)) / wgt).toFixed(1);
-        calcResult.textContent = `You need ${needed}% on the final exam.`;
-      }
-      calcResult.style.display = "block";
-    });
-  </script>
+  <script type="module" src="/index.js"></script>
 </body>
 </html>
