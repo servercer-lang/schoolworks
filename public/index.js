@@ -1,3 +1,13 @@
+// ================= KEY SYSTEM CONFIG =================
+const KEY_CONFIG = {
+  enabled: true, // Set to false to turn off the lock screen anytime
+  checkpointUrl: "https://work.ink/3e54/proxy-apps", // Paste your Work.ink or Linkvertise URL
+  unlockMatch: "portal_unlock=true", // Set your Work.ink destination URL to: https://example.com/?portal_unlock=true
+  manualCode: "STUDYWITHME123", // Backup code you can type in or share with friends
+  durationHours: 24,
+};
+// =====================================================
+
 const tabBar = document.getElementById("tab-bar");
 const newTabBtn = document.getElementById("btn-new-tab");
 const framesContainer = document.getElementById("frames-container");
@@ -9,6 +19,17 @@ const errorBox = document.getElementById("error-box");
 const bookmarksBar = document.getElementById("bookmarks-bar");
 const shortcutsGrid = document.getElementById("shortcuts-grid");
 const starBtn = document.getElementById("btn-star");
+
+// History modal
+const historyModal = document.getElementById("history-modal");
+const historyList = document.getElementById("history-list");
+
+// Access gate
+const accessGate = document.getElementById("access-gate");
+const gateError = document.getElementById("gate-error");
+const gateCodeInput = document.getElementById("gate-code-input");
+const verifyShell = document.getElementById("verify-shell");
+const verifyFrameEl = document.getElementById("verify-frame");
 
 // Node modal
 const nodeModal = document.getElementById("node-modal");
@@ -28,6 +49,8 @@ const DEFAULT_NODE =
 const NODE_KEY = "study_portal_node_url";
 const BM_KEY = "study_portal_bookmarks";
 const SESSION_KEY = "study_portal_session";
+const HISTORY_KEY = "study_portal_history";
+const PASS_KEY = "study_portal_pass_exp";
 const activeNodeUrl = localStorage.getItem(NODE_KEY) || DEFAULT_NODE;
 
 const DEFAULT_TILES = [
@@ -37,11 +60,7 @@ const DEFAULT_TILES = [
   { icon: "🔎", name: "Search", url: atob("aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbQ==") },
 ];
 
-function loadBookmarks() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(BM_KEY));
-    if (Array.isArray(saved)) return saved;
-  } catch {}
+function getDefaultBookmarks() {
   return [
     { name: "Google", url: atob("aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbQ==") },
     { name: "Videos", url: atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20=") },
@@ -49,13 +68,173 @@ function loadBookmarks() {
   ];
 }
 
+function loadBookmarks() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(BM_KEY));
+    if (Array.isArray(saved)) return saved;
+  } catch {}
+  return getDefaultBookmarks();
+}
+
+function loadHistory() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(HISTORY_KEY));
+    if (Array.isArray(saved)) return saved;
+  } catch {}
+  return [];
+}
+
 let bookmarks = loadBookmarks();
+let historyItems = loadHistory();
 let controller = null;
 let bootPromise = null;
+let verifyViewFrame = null;
 let tabs = [];
 let activeTabId = null;
 let tabCounter = 0;
 
+// ================= 24-HOUR KEY SYSTEM =================
+function hasValidPass() {
+  if (!KEY_CONFIG.enabled) return true;
+  const exp = Number(localStorage.getItem(PASS_KEY) || 0);
+  return Date.now() < exp;
+}
+
+function grantPass() {
+  const expiresAt = Date.now() + KEY_CONFIG.durationHours * 60 * 60 * 1000;
+  localStorage.setItem(PASS_KEY, String(expiresAt));
+  verifyShell.classList.remove("open");
+  accessGate.classList.remove("open");
+  verifyFrameEl.src = "about:blank";
+  gateError.textContent = "";
+  if (tabs.length === 0) restoreSession();
+}
+
+async function startInBrowserCheckpoint() {
+  gateError.textContent = "Starting secure verification...";
+  try {
+    await bootEngine();
+    const utilKey = "$" + "scram" + "jetUtils";
+    const utils = globalThis[utilKey];
+
+    if (!verifyViewFrame) {
+      verifyViewFrame = controller.createFrame(verifyFrameEl, {
+        plugins: [
+          new utils.UrlWatcherPlugin((url) => {
+            if (url.toString().includes(KEY_CONFIG.unlockMatch)) {
+              grantPass();
+            }
+          }),
+          new utils.CatchEscapedLinksPlugin((url) => {
+            if (verifyViewFrame) verifyViewFrame.go(url.toString());
+            return url;
+          }),
+        ],
+      });
+    }
+
+    verifyShell.classList.add("open");
+    gateError.textContent = "";
+    verifyViewFrame.go(KEY_CONFIG.checkpointUrl);
+  } catch (err) {
+    gateError.textContent = "Failed to load verification: " + (err.message || err);
+  }
+}
+
+document.getElementById("btn-get-key").addEventListener("click", startInBrowserCheckpoint);
+
+document.getElementById("btn-verify-cancel").addEventListener("click", () => {
+  verifyShell.classList.remove("open");
+  verifyFrameEl.src = "about:blank";
+});
+
+document.getElementById("gate-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const entered = gateCodeInput.value.trim();
+  if (entered.toUpperCase() === KEY_CONFIG.manualCode.toUpperCase()) {
+    gateCodeInput.value = "";
+    grantPass();
+  } else {
+    gateError.textContent = "Invalid access code.";
+  }
+});
+
+// ================= HISTORY & WIPE =================
+function recordHistory(url) {
+  if (!url || url === "about:blank") return;
+  const title = getLabelFromUrl(url);
+  if (historyItems[0] && historyItems[0].url === url) return;
+  historyItems.unshift({ title, url, time: Date.now() });
+  if (historyItems.length > 100) historyItems.length = 100;
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems));
+}
+
+function renderHistory() {
+  historyList.innerHTML = "";
+  if (historyItems.length === 0) {
+    historyList.innerHTML = `<p style="text-align:center;padding:18px 0;">No browsing history yet.</p>`;
+    return;
+  }
+
+  for (const item of historyItems) {
+    const row = document.createElement("div");
+    row.className = "history-item";
+    const timeStr = new Date(item.time).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    row.innerHTML = `
+      <div class="history-meta">
+        <div class="history-title"></div>
+        <div class="history-url"></div>
+      </div>
+      <span class="history-time">${timeStr}</span>
+    `;
+    row.querySelector(".history-title").textContent = item.title;
+    row.querySelector(".history-url").textContent = item.url;
+    row.addEventListener("click", () => {
+      historyModal.classList.remove("open");
+      navigate(item.url);
+    });
+    historyList.appendChild(row);
+  }
+}
+
+function wipeAllData() {
+  localStorage.removeItem(HISTORY_KEY);
+  localStorage.removeItem(BM_KEY);
+  localStorage.removeItem(SESSION_KEY);
+  historyItems = [];
+  bookmarks = getDefaultBookmarks();
+  renderBookmarks();
+  renderHistory();
+
+  for (const tab of tabs) {
+    if (tab.iframeEl) tab.iframeEl.remove();
+  }
+  tabs = [];
+  activeTabId = null;
+  createTab();
+  historyModal.classList.remove("open");
+}
+
+document.getElementById("btn-history").addEventListener("click", () => {
+  renderHistory();
+  historyModal.classList.add("open");
+});
+
+document.getElementById("btn-history-close").addEventListener("click", () => {
+  historyModal.classList.remove("open");
+});
+
+document.getElementById("btn-wipe-all").addEventListener("click", wipeAllData);
+
+historyModal.addEventListener("click", (e) => {
+  if (e.target === historyModal) historyModal.classList.remove("open");
+});
+
+// ================= SESSION & BOOKMARKS =================
 function saveSession() {
   try {
     const activeIndex = Math.max(
@@ -143,6 +322,7 @@ function renderShortcuts() {
   }
 }
 
+// ================= CORE ENGINE =================
 async function getControllingWorker() {
   const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
   await navigator.serviceWorker.ready;
@@ -237,7 +417,7 @@ function renderTabs() {
     closeBtn.className = "tab-close";
     closeBtn.type = "button";
     closeBtn.textContent = "×";
-    closeBtn.title = "Close Tab";
+    closeBtn.title = "Close Tab (Alt+W)";
     closeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       closeTab(tab.id);
@@ -301,7 +481,6 @@ async function switchTab(id) {
   syncView();
   saveSession();
 
-  // Lazy-load restored background tabs when clicked
   if (!tab.isHome && tab.url && !tab.viewFrame) {
     const viewFrame = await ensureTabFrame(tab);
     syncView();
@@ -342,10 +521,10 @@ function formatInput(raw) {
 function patchFramePopups(iframeEl, tab) {
   try {
     const win = iframeEl.contentWindow;
+    const doc = iframeEl.contentDocument;
     if (!win || win.__popupPatched) return;
     win.__popupPatched = true;
 
-    // Keep OAuth / Microsoft sign-in popups inside this tab so cookies match
     win.open = (popupUrl) => {
       if (popupUrl && tab.viewFrame) {
         try {
@@ -357,6 +536,20 @@ function patchFramePopups(iframeEl, tab) {
       }
       return win;
     };
+
+    if (doc) {
+      doc.addEventListener(
+        "click",
+        (e) => {
+          const link = e.target.closest && e.target.closest("a[target='_blank']");
+          if (link && link.href) {
+            e.preventDefault();
+            createTab(link.href);
+          }
+        },
+        true
+      );
+    }
   } catch {}
 }
 
@@ -382,6 +575,7 @@ async function ensureTabFrame(tab) {
         const str = url.toString();
         tab.url = str;
         tab.title = getLabelFromUrl(str);
+        recordHistory(str);
         if (tab.id === activeTabId) {
           topUrl.value = str;
           updateStarState();
@@ -412,6 +606,7 @@ async function navigate(rawInput) {
   tab.isHome = false;
   tab.url = target;
   tab.title = getLabelFromUrl(target);
+  recordHistory(target);
   syncView();
   saveSession();
 
@@ -458,7 +653,29 @@ async function restoreSession() {
   }
 }
 
-// Navigation events
+// ================= BROWSER SHORTCUTS =================
+window.addEventListener("keydown", (e) => {
+  if (!e.altKey || !hasValidPass()) return;
+  const key = e.key.toLowerCase();
+
+  if (key === "t") {
+    e.preventDefault();
+    createTab();
+  } else if (key === "w") {
+    e.preventDefault();
+    if (activeTabId) closeTab(activeTabId);
+  } else if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    const tab = getActiveTab();
+    if (tab && tab.viewFrame && !tab.isHome) tab.viewFrame.back();
+  } else if (e.key === "ArrowRight") {
+    e.preventDefault();
+    const tab = getActiveTab();
+    if (tab && tab.viewFrame && !tab.isHome) tab.viewFrame.forward();
+  }
+});
+
+// ================= NAVIGATION EVENTS =================
 newTabBtn.addEventListener("click", () => createTab());
 
 document.getElementById("top-form").addEventListener("submit", (e) => {
@@ -503,7 +720,6 @@ document.getElementById("btn-fullscreen").addEventListener("click", () => {
   }
 });
 
-// Star button toggles bookmark for current tab
 starBtn.addEventListener("click", () => {
   const active = getActiveTab();
   if (!active || active.isHome || !active.url) return;
@@ -516,7 +732,6 @@ starBtn.addEventListener("click", () => {
   saveBookmarks();
 });
 
-// Focus mode
 document.getElementById("btn-focus").addEventListener("click", () => {
   const blank = "about" + ":blank";
   const win = window.open(blank, "_blank");
@@ -606,7 +821,13 @@ bmModal.addEventListener("click", (e) => {
   if (e.target === bmModal) bmModal.classList.remove("open");
 });
 
-// Boot
+// ================= BOOT =================
 renderShortcuts();
 renderBookmarks();
-bootEngine().then(() => restoreSession());
+
+if (!hasValidPass()) {
+  accessGate.classList.add("open");
+  bootEngine();
+} else {
+  bootEngine().then(() => restoreSession());
+}
