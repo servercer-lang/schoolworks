@@ -27,9 +27,9 @@ const DEFAULT_NODE =
 
 const NODE_KEY = "study_portal_node_url";
 const BM_KEY = "study_portal_bookmarks";
+const SESSION_KEY = "study_portal_session";
 const activeNodeUrl = localStorage.getItem(NODE_KEY) || DEFAULT_NODE;
 
-// Base64-encoded default tiles so URLs don't appear in raw HTML
 const DEFAULT_TILES = [
   { icon: "▶", name: "Videos", url: atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20=") },
   { icon: "◎", name: "Social", url: atob("aHR0cHM6Ly93d3cuaW5zdGFncmFtLmNvbS9hY2NvdW50cy9sb2dpbi8=") },
@@ -55,6 +55,24 @@ let bootPromise = null;
 let tabs = [];
 let activeTabId = null;
 let tabCounter = 0;
+
+function saveSession() {
+  try {
+    const activeIndex = Math.max(
+      0,
+      tabs.findIndex((t) => t.id === activeTabId)
+    );
+    const payload = {
+      activeIndex,
+      tabs: tabs.map((t) => ({
+        title: t.title,
+        url: t.url,
+        isHome: t.isHome,
+      })),
+    };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+  } catch {}
+}
 
 function saveBookmarks() {
   localStorage.setItem(BM_KEY, JSON.stringify(bookmarks));
@@ -257,7 +275,7 @@ function syncView() {
   updateStarState();
 }
 
-function createTab(initialUrl = null) {
+function createTab(initialUrl = null, skipSave = false) {
   const id = ++tabCounter;
   const tab = {
     id,
@@ -270,15 +288,25 @@ function createTab(initialUrl = null) {
   tabs.push(tab);
   activeTabId = id;
   syncView();
+  if (!skipSave) saveSession();
 
   if (initialUrl) navigate(initialUrl);
   return tab;
 }
 
-function switchTab(id) {
-  if (!tabs.some((t) => t.id === id)) return;
+async function switchTab(id) {
+  const tab = tabs.find((t) => t.id === id);
+  if (!tab) return;
   activeTabId = id;
   syncView();
+  saveSession();
+
+  // Lazy-load restored background tabs when clicked
+  if (!tab.isHome && tab.url && !tab.viewFrame) {
+    const viewFrame = await ensureTabFrame(tab);
+    syncView();
+    viewFrame.go(tab.url);
+  }
 }
 
 function closeTab(id) {
@@ -298,6 +326,7 @@ function closeTab(id) {
     activeTabId = nextTab.id;
   }
   syncView();
+  saveSession();
 }
 
 function formatInput(raw) {
@@ -308,6 +337,27 @@ function formatInput(raw) {
     return "https://" + trimmed;
   }
   return "https://www.google.com/search?q=" + encodeURIComponent(trimmed);
+}
+
+function patchFramePopups(iframeEl, tab) {
+  try {
+    const win = iframeEl.contentWindow;
+    if (!win || win.__popupPatched) return;
+    win.__popupPatched = true;
+
+    // Keep OAuth / Microsoft sign-in popups inside this tab so cookies match
+    win.open = (popupUrl) => {
+      if (popupUrl && tab.viewFrame) {
+        try {
+          const resolved = new URL(popupUrl, tab.url || location.origin).toString();
+          tab.viewFrame.go(resolved);
+        } catch {
+          tab.viewFrame.go(String(popupUrl));
+        }
+      }
+      return win;
+    };
+  } catch {}
 }
 
 async function ensureTabFrame(tab) {
@@ -322,6 +372,7 @@ async function ensureTabFrame(tab) {
   iframeEl.allow =
     "autoplay; fullscreen; gamepad; encrypted-media; microphone; accelerometer; gyroscope; clipboard-read; clipboard-write";
   iframeEl.allowFullscreen = true;
+  iframeEl.addEventListener("load", () => patchFramePopups(iframeEl, tab));
   framesContainer.appendChild(iframeEl);
 
   const viewFrame = controller.createFrame(iframeEl, {
@@ -336,6 +387,7 @@ async function ensureTabFrame(tab) {
           updateStarState();
         }
         renderTabs();
+        saveSession();
       }),
       new utils.CatchEscapedLinksPlugin((url) => {
         if (tab.viewFrame) tab.viewFrame.go(url.toString());
@@ -361,8 +413,49 @@ async function navigate(rawInput) {
   tab.url = target;
   tab.title = getLabelFromUrl(target);
   syncView();
+  saveSession();
 
   viewFrame.go(target);
+}
+
+async function restoreSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) {
+      createTab();
+      return;
+    }
+    const saved = JSON.parse(raw);
+    if (!saved || !Array.isArray(saved.tabs) || saved.tabs.length === 0) {
+      createTab();
+      return;
+    }
+
+    tabs = saved.tabs.map((item) => ({
+      id: ++tabCounter,
+      title: item.title || "New Tab",
+      url: item.url || "",
+      isHome: Boolean(item.isHome || !item.url),
+      iframeEl: null,
+      viewFrame: null,
+    }));
+
+    const idx = Math.min(
+      Math.max(0, Number(saved.activeIndex) || 0),
+      tabs.length - 1
+    );
+    activeTabId = tabs[idx].id;
+    syncView();
+
+    const active = getActiveTab();
+    if (active && !active.isHome && active.url) {
+      const viewFrame = await ensureTabFrame(active);
+      syncView();
+      viewFrame.go(active.url);
+    }
+  } catch {
+    createTab();
+  }
 }
 
 // Navigation events
@@ -385,6 +478,7 @@ document.getElementById("btn-home").addEventListener("click", () => {
   tab.title = "New Tab";
   tab.url = "";
   syncView();
+  saveSession();
 });
 
 document.getElementById("btn-back").addEventListener("click", () => {
@@ -422,7 +516,7 @@ starBtn.addEventListener("click", () => {
   saveBookmarks();
 });
 
-// Focus mode (opens in blank window)
+// Focus mode
 document.getElementById("btn-focus").addEventListener("click", () => {
   const blank = "about" + ":blank";
   const win = window.open(blank, "_blank");
@@ -515,5 +609,4 @@ bmModal.addEventListener("click", (e) => {
 // Boot
 renderShortcuts();
 renderBookmarks();
-createTab();
-bootEngine();
+bootEngine().then(() => restoreSession());
