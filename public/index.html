@@ -204,6 +204,24 @@
       white-space: nowrap;
     }
 
+    .timer-pill {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .timer-pill.expiring {
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
     .bookmarks-bar {
       display: flex;
       align-items: center;
@@ -733,6 +751,8 @@
 
     <button class="nav-btn" id="btn-star" title="Save">☆</button>
     <button class="nav-btn" id="btn-history" title="Recent">🕒</button>
+    <span class="timer-pill" id="pass-timer" title="Time Remaining">--:--:--</span>
+    <button class="nav-btn" id="btn-stack-time" title="Add 24 Hours">+24h</button>
     <span class="status-pill" id="status-pill">Ready</span>
     <button class="nav-btn" id="btn-node" title="Settings">Settings</button>
     <button class="nav-btn" id="btn-focus" title="Popout">Popout</button>
@@ -800,20 +820,18 @@
 
   <div class="modal-backdrop" id="node-modal">
     <div class="modal">
-      <h2>Settings</h2>
-      <p>Adjust the connection address if needed.</p>
+      <h2>Connection Settings</h2>
+      <p>Switch to another server if a site shows 429 rate-limited errors.</p>
       <div>
-        <label for="node-preset">Mode</label>
-        <select id="node-preset">
-          <option value="default">Standard</option>
-          <option value="custom">Custom</option>
-        </select>
+        <label for="node-preset">Server</label>
+        <select id="node-preset"></select>
       </div>
       <div>
         <label for="node-input">Address</label>
         <input type="text" id="node-input" placeholder="wss://..." autocomplete="off" />
       </div>
       <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btn-node-rotate">Rotate IP</button>
         <button type="button" class="btn-secondary" id="btn-node-reset">Reset</button>
         <button type="button" class="btn-secondary" id="btn-node-cancel">Cancel</button>
         <button type="button" class="btn-primary" id="btn-node-save">Save</button>

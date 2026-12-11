@@ -8,7 +8,6 @@ const KEY_CONFIG = {
 };
 
 // ================= MULTI-NODE IP ROTATOR =================
-// Deploy your same GitHub repo to Koyeb / Hugging Face and paste their wss://.../sync/ URLs below.
 const DEFAULT_NODE =
   (location.protocol === "https:" ? "wss://" : "ws://") +
   location.host +
@@ -16,9 +15,8 @@ const DEFAULT_NODE =
 
 const NODE_PRESETS = [
   { id: "default", name: "Standard (This Server)", url: DEFAULT_NODE },
-  // Uncomment and paste your extra servers after deploying them:
-  { id: "koyeb", name: "Server 2 (Koyeb)", url: "wss://forthcoming-juliana-maxlimits-374ed9a6.cloud.mistral.run/sync/" },
-  { id: "hf", name: "Server 3 (Hugging Face)", url: "wss://node3213.onrender.com/sync/" },
+  { id: "server2", name: "Server 2 (Koyeb)", url: "wss://forthcoming-juliana-maxlimits-374ed9a6.cloud.mistral.run/sync/" },
+  { id: "server3", name: "Server 3 (Render)", url: "wss://node3213.onrender.com/sync/" },
 ];
 // =========================================================
 
@@ -139,8 +137,8 @@ function formatTimeRemaining(ms) {
 
 function updatePassTimer() {
   if (!KEY_CONFIG.enabled) {
-    passTimerEl.style.display = "none";
-    stackTimeBtn.style.display = "none";
+    if (passTimerEl) passTimerEl.style.display = "none";
+    if (stackTimeBtn) stackTimeBtn.style.display = "none";
     return;
   }
 
@@ -148,16 +146,20 @@ function updatePassTimer() {
   const remaining = exp - Date.now();
 
   if (remaining <= 0) {
-    passTimerEl.textContent = "Expired";
-    passTimerEl.classList.add("expiring");
+    if (passTimerEl) {
+      passTimerEl.textContent = "Expired";
+      passTimerEl.classList.add("expiring");
+    }
     if (!accessGate.classList.contains("open")) {
       accessGate.classList.add("open");
     }
     return;
   }
 
-  passTimerEl.textContent = formatTimeRemaining(remaining);
-  passTimerEl.classList.toggle("expiring", remaining < 60 * 60 * 1000);
+  if (passTimerEl) {
+    passTimerEl.textContent = formatTimeRemaining(remaining);
+    passTimerEl.classList.toggle("expiring", remaining < 60 * 60 * 1000);
+  }
 }
 
 function grantPass(showDailyCode = false, stack = true) {
@@ -201,15 +203,25 @@ function startDirectCheckpoint() {
     "Finish the check in the new tab — it will redirect back and add +24h automatically.";
 }
 
-document.getElementById("btn-get-key").addEventListener("click", startDirectCheckpoint);
-stackTimeBtn.addEventListener("click", startDirectCheckpoint);
+window.addEventListener("storage", (e) => {
+  if (e.key === PASS_KEY) {
+    updatePassTimer();
+    if (hasValidPass()) {
+      accessGate.classList.remove("open");
+      if (tabs.length === 0) restoreSession();
+    }
+  }
+});
 
-document.getElementById("btn-verify-cancel").addEventListener("click", () => {
+document.getElementById("btn-get-key")?.addEventListener("click", startDirectCheckpoint);
+stackTimeBtn?.addEventListener("click", startDirectCheckpoint);
+
+document.getElementById("btn-verify-cancel")?.addEventListener("click", () => {
   verifyShell.classList.remove("open");
   verifyFrameEl.src = "about:blank";
 });
 
-document.getElementById("gate-form").addEventListener("submit", (e) => {
+document.getElementById("gate-form")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const entered = gateCodeInput.value.trim().toUpperCase();
   const validManual = KEY_CONFIG.manualCode.toUpperCase();
@@ -284,18 +296,18 @@ function wipeAllData() {
   historyModal.classList.remove("open");
 }
 
-document.getElementById("btn-history").addEventListener("click", () => {
+document.getElementById("btn-history")?.addEventListener("click", () => {
   renderHistory();
   historyModal.classList.add("open");
 });
 
-document.getElementById("btn-history-close").addEventListener("click", () => {
+document.getElementById("btn-history-close")?.addEventListener("click", () => {
   historyModal.classList.remove("open");
 });
 
-document.getElementById("btn-wipe-all").addEventListener("click", wipeAllData);
+document.getElementById("btn-wipe-all")?.addEventListener("click", wipeAllData);
 
-historyModal.addEventListener("click", (e) => {
+historyModal?.addEventListener("click", (e) => {
   if (e.target === historyModal) historyModal.classList.remove("open");
 });
 
@@ -746,19 +758,19 @@ window.addEventListener("keydown", (e) => {
 });
 
 // ================= NAVIGATION EVENTS =================
-newTabBtn.addEventListener("click", () => createTab());
+newTabBtn?.addEventListener("click", () => createTab());
 
-document.getElementById("top-form").addEventListener("submit", (e) => {
+document.getElementById("top-form")?.addEventListener("submit", (e) => {
   e.preventDefault();
   navigate(topUrl.value);
 });
 
-document.getElementById("hero-form").addEventListener("submit", (e) => {
+document.getElementById("hero-form")?.addEventListener("submit", (e) => {
   e.preventDefault();
   navigate(heroUrl.value);
 });
 
-document.getElementById("btn-home").addEventListener("click", () => {
+document.getElementById("btn-home")?.addEventListener("click", () => {
   const tab = getActiveTab();
   if (!tab) return;
   tab.isHome = true;
@@ -768,29 +780,29 @@ document.getElementById("btn-home").addEventListener("click", () => {
   saveSession();
 });
 
-document.getElementById("btn-back").addEventListener("click", () => {
+document.getElementById("btn-back")?.addEventListener("click", () => {
   const tab = getActiveTab();
   if (tab && tab.viewFrame && !tab.isHome) tab.viewFrame.back();
 });
 
-document.getElementById("btn-forward").addEventListener("click", () => {
+document.getElementById("btn-forward")?.addEventListener("click", () => {
   const tab = getActiveTab();
   if (tab && tab.viewFrame && !tab.isHome) tab.viewFrame.forward();
 });
 
-document.getElementById("btn-reload").addEventListener("click", () => {
+document.getElementById("btn-reload")?.addEventListener("click", () => {
   const tab = getActiveTab();
   if (tab && tab.viewFrame && !tab.isHome) tab.viewFrame.reload();
 });
 
-document.getElementById("btn-fullscreen").addEventListener("click", () => {
+document.getElementById("btn-fullscreen")?.addEventListener("click", () => {
   const tab = getActiveTab();
   if (tab && tab.iframeEl && !tab.isHome && tab.iframeEl.requestFullscreen) {
     tab.iframeEl.requestFullscreen();
   }
 });
 
-starBtn.addEventListener("click", () => {
+starBtn?.addEventListener("click", () => {
   const active = getActiveTab();
   if (!active || active.isHome || !active.url) return;
   const existingIdx = bookmarks.findIndex((b) => b.url === active.url);
@@ -802,7 +814,7 @@ starBtn.addEventListener("click", () => {
   saveBookmarks();
 });
 
-document.getElementById("btn-focus").addEventListener("click", () => {
+document.getElementById("btn-focus")?.addEventListener("click", () => {
   const blank = "about" + ":blank";
   const win = window.open(blank, "_blank");
   if (!win) return alert("Allow popups to open Popout Mode.");
@@ -835,7 +847,7 @@ function populateNodePresets() {
   nodePreset.appendChild(customOpt);
 }
 
-document.getElementById("btn-node").addEventListener("click", () => {
+document.getElementById("btn-node")?.addEventListener("click", () => {
   populateNodePresets();
   const saved = localStorage.getItem(NODE_KEY) || DEFAULT_NODE;
   const match = NODE_PRESETS.find((n) => n.url === saved);
@@ -852,7 +864,7 @@ document.getElementById("btn-node").addEventListener("click", () => {
   nodeModal.classList.add("open");
 });
 
-nodePreset.addEventListener("change", () => {
+nodePreset?.addEventListener("change", () => {
   if (nodePreset.value === "custom") {
     nodeInput.disabled = false;
     if (NODE_PRESETS.some((n) => n.url === nodeInput.value)) {
@@ -866,7 +878,7 @@ nodePreset.addEventListener("change", () => {
   }
 });
 
-document.getElementById("btn-node-rotate").addEventListener("click", () => {
+document.getElementById("btn-node-rotate")?.addEventListener("click", () => {
   if (NODE_PRESETS.length < 2) {
     return alert("Add at least 1 extra server to NODE_PRESETS in public/index.js first.");
   }
@@ -880,16 +892,16 @@ document.getElementById("btn-node-rotate").addEventListener("click", () => {
   location.reload();
 });
 
-document.getElementById("btn-node-cancel").addEventListener("click", () => {
+document.getElementById("btn-node-cancel")?.addEventListener("click", () => {
   nodeModal.classList.remove("open");
 });
 
-document.getElementById("btn-node-reset").addEventListener("click", () => {
+document.getElementById("btn-node-reset")?.addEventListener("click", () => {
   localStorage.removeItem(NODE_KEY);
   location.reload();
 });
 
-document.getElementById("btn-node-save").addEventListener("click", () => {
+document.getElementById("btn-node-save")?.addEventListener("click", () => {
   const val = nodeInput.value.trim();
   if (nodePreset.value === "default" || !val || val === DEFAULT_NODE) {
     localStorage.removeItem(NODE_KEY);
@@ -902,16 +914,16 @@ document.getElementById("btn-node-save").addEventListener("click", () => {
   location.reload();
 });
 
-nodeModal.addEventListener("click", (e) => {
+nodeModal?.addEventListener("click", (e) => {
   if (e.target === nodeModal) nodeModal.classList.remove("open");
 });
 
 // Add Bookmark Modal
-document.getElementById("btn-bm-cancel").addEventListener("click", () => {
+document.getElementById("btn-bm-cancel")?.addEventListener("click", () => {
   bmModal.classList.remove("open");
 });
 
-document.getElementById("btn-bm-save").addEventListener("click", () => {
+document.getElementById("btn-bm-save")?.addEventListener("click", () => {
   const name = bmNameInput.value.trim();
   const rawUrl = bmUrlInput.value.trim();
   const formatted = formatInput(rawUrl);
@@ -921,7 +933,7 @@ document.getElementById("btn-bm-save").addEventListener("click", () => {
   bmModal.classList.remove("open");
 });
 
-bmModal.addEventListener("click", (e) => {
+bmModal?.addEventListener("click", (e) => {
   if (e.target === bmModal) bmModal.classList.remove("open");
 });
 
