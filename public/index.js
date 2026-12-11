@@ -1,7 +1,7 @@
 // ================= KEY SYSTEM CONFIG =================
 const KEY_CONFIG = {
   enabled: true, // Set to false to turn off the lock screen anytime
-  checkpointUrl: "https://work.ink/3e54/proxy-apps", // Paste your Work.ink URL here
+  checkpointUrl: "https://loot-link.com/s?8kwt8iWh", // Paste your Work.ink URL here
   secretSalt: "STUDY_PORTAL_2026", // Used to generate today's rotating 24h code
   manualCode: "STUDY24", // Permanent backup code
   durationHours: 24,
