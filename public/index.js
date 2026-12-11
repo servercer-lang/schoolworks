@@ -1,12 +1,26 @@
 // ================= KEY SYSTEM CONFIG =================
 const KEY_CONFIG = {
   enabled: true, // Set to false to turn off the lock screen anytime
-  checkpointUrl: "https://links.lootlabs.gg/s?8kwt8iWh", // Paste your Work.ink URL here
-  secretSalt: "STUDY_PORTAL_2026", // Used to generate today's rotating 24h code
-  manualCode: "STUDY24", // Permanent backup code
+  checkpointUrl: "https://links.lootlabs.gg/s?8kwt8iWh",
+  secretSalt: "STUDY_PORTAL_2026",
+  manualCode: "STUDY24",
   durationHours: 24,
 };
-// =====================================================
+
+// ================= MULTI-NODE IP ROTATOR =================
+// Deploy your same GitHub repo to Koyeb / Hugging Face and paste their wss://.../sync/ URLs below.
+const DEFAULT_NODE =
+  (location.protocol === "https:" ? "wss://" : "ws://") +
+  location.host +
+  "/sync/";
+
+const NODE_PRESETS = [
+  { id: "default", name: "Standard (This Server)", url: DEFAULT_NODE },
+  // Uncomment and paste your extra servers after deploying them:
+  { id: "koyeb", name: "Server 2 (Koyeb)", url: "wss://forthcoming-juliana-maxlimits-374ed9a6.cloud.mistral.run/sync/" },
+  { id: "hf", name: "Server 3 (Hugging Face)", url: "wss://node3213.onrender.com/sync/" },
+];
+// =========================================================
 
 const tabBar = document.getElementById("tab-bar");
 const newTabBtn = document.getElementById("btn-new-tab");
@@ -15,6 +29,8 @@ const homeView = document.getElementById("home-view");
 const topUrl = document.getElementById("top-url");
 const heroUrl = document.getElementById("hero-url");
 const statusPill = document.getElementById("status-pill");
+const passTimerEl = document.getElementById("pass-timer");
+const stackTimeBtn = document.getElementById("btn-stack-time");
 const errorBox = document.getElementById("error-box");
 const bookmarksBar = document.getElementById("bookmarks-bar");
 const shortcutsGrid = document.getElementById("shortcuts-grid");
@@ -40,11 +56,6 @@ const nodeInput = document.getElementById("node-input");
 const bmModal = document.getElementById("bm-modal");
 const bmNameInput = document.getElementById("bm-name");
 const bmUrlInput = document.getElementById("bm-url");
-
-const DEFAULT_NODE =
-  (location.protocol === "https:" ? "wss://" : "ws://") +
-  location.host +
-  "/sync/";
 
 const NODE_KEY = "study_portal_node_url";
 const BM_KEY = "study_portal_bookmarks";
@@ -92,7 +103,7 @@ let tabs = [];
 let activeTabId = null;
 let tabCounter = 0;
 
-// ================= 24-HOUR KEY SYSTEM =================
+// ================= 24-HOUR STACKABLE KEY SYSTEM =================
 function getDailyCode() {
   const day = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
   const seed = `${KEY_CONFIG.secretSalt}-${day}`;
@@ -111,17 +122,59 @@ function hasValidPass() {
   return Date.now() < exp;
 }
 
-function grantPass(showDailyCode = false) {
-  const expiresAt = Date.now() + KEY_CONFIG.durationHours * 60 * 60 * 1000;
+function formatTimeRemaining(ms) {
+  if (ms <= 0) return "Expired";
+  const totalSec = Math.floor(ms / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+
+  if (days > 0) {
+    return `${days}d ${pad(hours)}h ${pad(mins)}m`;
+  }
+  return `${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`;
+}
+
+function updatePassTimer() {
+  if (!KEY_CONFIG.enabled) {
+    passTimerEl.style.display = "none";
+    stackTimeBtn.style.display = "none";
+    return;
+  }
+
+  const exp = Number(localStorage.getItem(PASS_KEY) || 0);
+  const remaining = exp - Date.now();
+
+  if (remaining <= 0) {
+    passTimerEl.textContent = "Expired";
+    passTimerEl.classList.add("expiring");
+    if (!accessGate.classList.contains("open")) {
+      accessGate.classList.add("open");
+    }
+    return;
+  }
+
+  passTimerEl.textContent = formatTimeRemaining(remaining);
+  passTimerEl.classList.toggle("expiring", remaining < 60 * 60 * 1000);
+}
+
+function grantPass(showDailyCode = false, stack = true) {
+  const currentExp = Number(localStorage.getItem(PASS_KEY) || 0);
+  const baseTime = stack ? Math.max(Date.now(), currentExp) : Date.now();
+  const expiresAt = baseTime + KEY_CONFIG.durationHours * 60 * 60 * 1000;
+
   localStorage.setItem(PASS_KEY, String(expiresAt));
   verifyShell.classList.remove("open");
   accessGate.classList.remove("open");
   verifyFrameEl.src = "about:blank";
   gateError.textContent = "";
+  updatePassTimer();
 
   if (showDailyCode) {
     errorBox.style.color = "#60a5fa";
-    errorBox.textContent = `24-Hour Pass Active — Today's Code (for other devices): ${getDailyCode()}`;
+    errorBox.textContent = `+24h Added (${formatTimeRemaining(expiresAt - Date.now())} total) — Today's Code: ${getDailyCode()}`;
   }
 
   if (tabs.length === 0) restoreSession();
@@ -131,7 +184,7 @@ function checkUrlUnlock() {
   const params = new URLSearchParams(location.search);
   if (params.get("portal_unlock") === "true") {
     history.replaceState({}, "", location.pathname);
-    grantPass(true);
+    grantPass(true, true);
     return true;
   }
   return false;
@@ -145,10 +198,11 @@ function startDirectCheckpoint() {
   }
   gateError.style.color = "#93c5fd";
   gateError.textContent =
-    "Finish the check in the new tab — it will redirect back and unlock automatically.";
+    "Finish the check in the new tab — it will redirect back and add +24h automatically.";
 }
 
 document.getElementById("btn-get-key").addEventListener("click", startDirectCheckpoint);
+stackTimeBtn.addEventListener("click", startDirectCheckpoint);
 
 document.getElementById("btn-verify-cancel").addEventListener("click", () => {
   verifyShell.classList.remove("open");
@@ -163,7 +217,7 @@ document.getElementById("gate-form").addEventListener("submit", (e) => {
 
   if (entered === validManual || entered === validDaily) {
     gateCodeInput.value = "";
-    grantPass(false);
+    grantPass(false, true);
   } else {
     gateError.style.color = "#f87171";
     gateError.textContent = "Invalid access code.";
@@ -334,6 +388,12 @@ function renderShortcuts() {
 }
 
 // ================= CORE ENGINE =================
+function getActiveNodeLabel() {
+  const match = NODE_PRESETS.find((n) => n.url === activeNodeUrl);
+  if (match) return match.id === "default" ? "Online" : match.name;
+  return "Custom Node";
+}
+
 async function getControllingWorker() {
   const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
   await navigator.serviceWorker.ready;
@@ -385,8 +445,7 @@ async function bootEngine() {
       });
 
       await controller.wait();
-      statusPill.textContent =
-        activeNodeUrl === DEFAULT_NODE ? "Online" : "Custom Node";
+      statusPill.textContent = getActiveNodeLabel();
     } catch (err) {
       console.error("Engine boot failed:", err);
       statusPill.textContent = "Error";
@@ -761,12 +820,29 @@ document.getElementById("btn-focus").addEventListener("click", () => {
   location.replace("https://classroom.google.com");
 });
 
-// Node Switcher Modal
+// ================= NODE SWITCHER & IP ROTATOR =================
+function populateNodePresets() {
+  nodePreset.innerHTML = "";
+  for (const preset of NODE_PRESETS) {
+    const opt = document.createElement("option");
+    opt.value = preset.id;
+    opt.textContent = preset.name;
+    nodePreset.appendChild(opt);
+  }
+  const customOpt = document.createElement("option");
+  customOpt.value = "custom";
+  customOpt.textContent = "Custom Address (wss://...)";
+  nodePreset.appendChild(customOpt);
+}
+
 document.getElementById("btn-node").addEventListener("click", () => {
-  const saved = localStorage.getItem(NODE_KEY);
-  if (!saved || saved === DEFAULT_NODE) {
-    nodePreset.value = "default";
-    nodeInput.value = DEFAULT_NODE;
+  populateNodePresets();
+  const saved = localStorage.getItem(NODE_KEY) || DEFAULT_NODE;
+  const match = NODE_PRESETS.find((n) => n.url === saved);
+
+  if (match) {
+    nodePreset.value = match.id;
+    nodeInput.value = match.url;
     nodeInput.disabled = true;
   } else {
     nodePreset.value = "custom";
@@ -777,14 +853,31 @@ document.getElementById("btn-node").addEventListener("click", () => {
 });
 
 nodePreset.addEventListener("change", () => {
-  if (nodePreset.value === "default") {
-    nodeInput.value = DEFAULT_NODE;
-    nodeInput.disabled = true;
-  } else {
+  if (nodePreset.value === "custom") {
     nodeInput.disabled = false;
-    if (nodeInput.value === DEFAULT_NODE) nodeInput.value = "";
+    if (NODE_PRESETS.some((n) => n.url === nodeInput.value)) {
+      nodeInput.value = "";
+    }
     nodeInput.focus();
+  } else {
+    const selected = NODE_PRESETS.find((n) => n.id === nodePreset.value);
+    nodeInput.value = selected ? selected.url : DEFAULT_NODE;
+    nodeInput.disabled = true;
   }
+});
+
+document.getElementById("btn-node-rotate").addEventListener("click", () => {
+  if (NODE_PRESETS.length < 2) {
+    return alert("Add at least 1 extra server to NODE_PRESETS in public/index.js first.");
+  }
+  const currentIdx = NODE_PRESETS.findIndex((n) => n.url === activeNodeUrl);
+  const nextNode = NODE_PRESETS[(currentIdx + 1) % NODE_PRESETS.length];
+  if (nextNode.id === "default") {
+    localStorage.removeItem(NODE_KEY);
+  } else {
+    localStorage.setItem(NODE_KEY, nextNode.url);
+  }
+  location.reload();
 });
 
 document.getElementById("btn-node-cancel").addEventListener("click", () => {
@@ -844,3 +937,6 @@ if (!unlockedViaUrl && !hasValidPass()) {
 } else {
   bootEngine().then(() => restoreSession());
 }
+
+updatePassTimer();
+setInterval(updatePassTimer, 1000);
