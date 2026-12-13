@@ -1,7 +1,7 @@
 // ================= KEY SYSTEM CONFIG =================
 const KEY_CONFIG = {
   enabled: true, // Set to false to turn off the lock screen anytime
-  checkpointUrl: "https://links.lootlabs.gg/s?8kwt8iWh",
+  checkpointUrl: "https://srnky.com/afG4",
   secretSalt: "STUDY_PORTAL_2026",
   manualCode: "STUDY24",
   durationHours: 24,
