@@ -43,6 +43,7 @@ const SESSION_KEY = "study_portal_session";
 const HISTORY_KEY = "study_portal_history";
 const PASS_KEY = "study_portal_pass_exp";
 const PREFS_KEY = "study_portal_prefs";
+const WALLPAPER_KEY = "study_portal_wallpaper";
 
 // DOM references
 const tabBar = document.getElementById("tab-bar");
@@ -59,6 +60,13 @@ const bookmarksBar = document.getElementById("bookmarks-bar");
 const shortcutsGrid = document.getElementById("shortcuts-grid");
 const starBtn = document.getElementById("btn-star");
 const toastEl = document.getElementById("toast");
+
+// Taskbar & Start Menu
+const taskbarWindows = document.getElementById("taskbar-windows");
+const startBtn = document.getElementById("btn-start");
+const startMenu = document.getElementById("start-menu");
+const clockTimeEl = document.getElementById("clock-time");
+const clockDateEl = document.getElementById("clock-date");
 
 // Modals
 const historyModal = document.getElementById("history-modal");
@@ -78,6 +86,7 @@ const panicUrlInput = document.getElementById("panic-url");
 const autoPopoutToggle = document.getElementById("auto-popout-toggle");
 const autoSleepToggle = document.getElementById("auto-sleep-toggle");
 const themePreset = document.getElementById("theme-preset");
+const wallpaperFile = document.getElementById("wallpaper-file");
 const bmModal = document.getElementById("bm-modal");
 const bmNameInput = document.getElementById("bm-name");
 const bmUrlInput = document.getElementById("bm-url");
@@ -126,6 +135,7 @@ function loadPrefs() {
     autoPopout: false,
     autoSleep: true,
     theme: "midnight",
+    customColors: null,
   };
   try {
     return { ...defaults, ...JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") };
@@ -181,9 +191,128 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
 }
 
+// ================= PHOTO WALLPAPER + AUTO COLOR EXTRACTOR =================
+function clearCustomColorVars() {
+  const root = document.documentElement.style;
+  ["--accent", "--accent-hover", "--accent-soft", "--accent-glow", "--border-glass", "--bg-tab-active", "--bg-radial"].forEach((v) =>
+    root.removeProperty(v)
+  );
+}
+
+function applyCustomColors(rgb) {
+  if (!rgb) return clearCustomColorVars();
+  const { r, g, b } = rgb;
+  const root = document.documentElement.style;
+  const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
+  const hr = clamp(r * 0.82), hg = clamp(g * 0.82), hb = clamp(b * 0.82);
+  const sr = clamp(r + (255 - r) * 0.35), sg = clamp(g + (255 - g) * 0.35), sb = clamp(b + (255 - b) * 0.35);
+
+  root.setProperty("--accent", `rgb(${r}, ${g}, ${b})`);
+  root.setProperty("--accent-hover", `rgb(${hr}, ${hg}, ${hb})`);
+  root.setProperty("--accent-soft", `rgb(${sr}, ${sg}, ${sb})`);
+  root.setProperty("--accent-glow", `rgba(${r}, ${g}, ${b}, 0.45)`);
+  root.setProperty("--border-glass", `rgba(${sr}, ${sg}, ${sb}, 0.28)`);
+  root.setProperty("--bg-tab-active", `rgba(${r}, ${g}, ${b}, 0.28)`);
+  root.setProperty("--bg-radial", `rgb(${clamp(r * 0.22)}, ${clamp(g * 0.22)}, ${clamp(b * 0.22)})`);
+}
+
+function applyWallpaper() {
+  const savedImg = localStorage.getItem(WALLPAPER_KEY);
+  if (savedImg) {
+    homeView.style.backgroundImage = `url("${savedImg}")`;
+    if (prefs.customColors) applyCustomColors(prefs.customColors);
+  } else {
+    homeView.style.backgroundImage = "";
+    clearCustomColorVars();
+  }
+}
+
+function extractDominantColor(img) {
+  const c = document.createElement("canvas");
+  c.width = 32;
+  c.height = 32;
+  const ctx = c.getContext("2d");
+  ctx.drawImage(img, 0, 0, 32, 32);
+  const data = ctx.getImageData(0, 0, 32, 32).data;
+
+  let bestR = 59, bestG = 130, bestB = 246;
+  let sumR = 0, sumG = 0, sumB = 0, count = 0;
+  let vibR = 0, vibG = 0, vibB = 0, vibCount = 0;
+
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const sat = max === 0 ? 0 : (max - min) / max;
+    const lum = (r + g + b) / 3;
+
+    sumR += r; sumG += g; sumB += b; count++;
+    if (sat > 0.28 && lum > 45 && lum < 225) {
+      vibR += r; vibG += g; vibB += b; vibCount++;
+    }
+  }
+
+  if (vibCount > 8) {
+    bestR = Math.round(vibR / vibCount);
+    bestG = Math.round(vibG / vibCount);
+    bestB = Math.round(vibB / vibCount);
+  } else if (count > 0) {
+    bestR = Math.min(230, Math.max(70, Math.round(sumR / count)));
+    bestG = Math.min(230, Math.max(70, Math.round(sumG / count)));
+    bestB = Math.min(230, Math.max(70, Math.round(sumB / count)));
+  }
+  return { r: bestR, g: bestG, b: bestB };
+}
+
+document.getElementById("btn-upload-wallpaper")?.addEventListener("click", () => {
+  wallpaperFile?.click();
+});
+
+wallpaperFile?.addEventListener("change", (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 1280, maxH = 720;
+      const scale = Math.min(1, maxW / img.width, maxH / img.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+      const rgb = extractDominantColor(img);
+      try {
+        localStorage.setItem(WALLPAPER_KEY, dataUrl);
+      } catch {
+        return alert("Photo is too large for browser storage. Try a smaller image.");
+      }
+      prefs.customColors = rgb;
+      savePrefs();
+      applyWallpaper();
+      showToast("Wallpaper set & colors auto-matched!");
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = "";
+});
+
+document.getElementById("btn-clear-wallpaper")?.addEventListener("click", () => {
+  localStorage.removeItem(WALLPAPER_KEY);
+  prefs.customColors = null;
+  savePrefs();
+  applyWallpaper();
+  applyTheme(prefs.theme);
+  showToast("Wallpaper cleared.");
+});
+
 // ================= THEME, CLOAK, PANIC & AUTO-POPOUT =================
 function applyTheme(themeName) {
   document.documentElement.setAttribute("data-theme", themeName || "midnight");
+  if (!localStorage.getItem(WALLPAPER_KEY)) clearCustomColorVars();
 }
 
 function applyCloak(cloakId) {
@@ -256,12 +385,17 @@ function handlePanicKeyEvent(e) {
 
 window.addEventListener("keydown", handlePanicKeyEvent, true);
 
-// Apply saved theme & cloak immediately
 applyTheme(prefs.theme);
 applyCloak(prefs.cloak);
+applyWallpaper();
 
-// Auto-Popout on load (only if top-level and not handling an unlock redirect)
-if (prefs.autoPopout && window.self === window.top && !new URLSearchParams(location.search).has("portal_unlock")) {
+const initParams = new URLSearchParams(location.search);
+if (
+  prefs.autoPopout &&
+  window.self === window.top &&
+  !initParams.has("portal_unlock") &&
+  !initParams.has("sync_exp")
+) {
   if (!openCloakedPopout()) {
     setTimeout(() => showToast("Allow popups for Auto-Popout to launch automatically."), 600);
   }
@@ -274,17 +408,35 @@ function sanitizeTargetUrl(rawUrl) {
   if (/^intent:\/\//i.test(str)) {
     const fallbackMatch = str.match(/S\.browser_fallback_url=([^;]+)/i);
     if (fallbackMatch && fallbackMatch[1]) {
-      try {
-        return decodeURIComponent(fallbackMatch[1]);
-      } catch {}
+      try { return decodeURIComponent(fallbackMatch[1]); } catch {}
     }
-    const stripped = str.replace(/^intent:\/\//i, "https://").split("#Intent")[0];
-    return stripped;
+    return str.replace(/^intent:\/\//i, "https://").split("#Intent")[0];
   }
   return str;
 }
 
-// ================= 24-HOUR STACKABLE KEY SYSTEM =================
+// ================= 24-HOUR STACKABLE KEY + CROSS-SITE SYNC =================
+function fnvHash(str) {
+  let hash = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+function signSyncExp(exp) {
+  return fnvHash(`${KEY_CONFIG.secretSalt}-SYNC-${exp}`);
+}
+
+function buildSyncedUrl(baseUrl) {
+  const exp = Number(localStorage.getItem(PASS_KEY) || 0);
+  if (exp <= Date.now()) return baseUrl;
+  const sig = signSyncExp(exp);
+  const sep = baseUrl.includes("?") ? "&" : "?";
+  return `${baseUrl}${sep}sync_exp=${exp}&sig=${sig}`;
+}
+
 function getDailyCode() {
   const day = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
   const seed = `${KEY_CONFIG.secretSalt}-${day}`;
@@ -363,8 +515,25 @@ function grantPass(showDailyCode = false, stack = true) {
   if (tabs.length === 0) restoreSession();
 }
 
-function checkUrlUnlock() {
+function checkUrlUnlockAndSync() {
   const params = new URLSearchParams(location.search);
+
+  // 1. Cross-site signed timer sync
+  const syncExp = Number(params.get("sync_exp") || 0);
+  const sig = params.get("sig") || "";
+  if (syncExp > Date.now() && sig === signSyncExp(syncExp)) {
+    const currentExp = Number(localStorage.getItem(PASS_KEY) || 0);
+    if (syncExp > currentExp) {
+      localStorage.setItem(PASS_KEY, String(syncExp));
+    }
+    history.replaceState({}, "", location.pathname);
+    accessGate.classList.remove("open");
+    updatePassTimer();
+    setTimeout(() => showToast("Timer synced across websites!"), 300);
+    return true;
+  }
+
+  // 2. Standard checkpoint unlock
   if (params.get("portal_unlock") === "true") {
     history.replaceState({}, "", location.pathname);
     grantPass(true, true);
@@ -417,6 +586,60 @@ document.getElementById("gate-form")?.addEventListener("submit", (e) => {
   }
 });
 
+// ================= TASKBAR CLOCK & START MENU =================
+function updateClock() {
+  const now = new Date();
+  if (clockTimeEl) {
+    clockTimeEl.textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+  if (clockDateEl) {
+    clockDateEl.textContent = now.toLocaleDateString([], { month: "numeric", day: "numeric", year: "numeric" });
+  }
+}
+
+function closeStartMenu() {
+  startMenu?.classList.remove("open");
+  startBtn?.classList.remove("open");
+}
+
+startBtn?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const isOpen = startMenu.classList.toggle("open");
+  startBtn.classList.toggle("open", isOpen);
+});
+
+document.addEventListener("click", (e) => {
+  if (startMenu?.classList.contains("open") && !startMenu.contains(e.target) && e.target !== startBtn) {
+    closeStartMenu();
+  }
+});
+
+function showDesktop() {
+  const tab = getActiveTab();
+  if (!tab) return;
+  tab.isHome = true;
+  tab.title = "Desktop";
+  tab.url = "";
+  syncView();
+  saveSession();
+}
+
+document.getElementById("tb-desktop")?.addEventListener("click", showDesktop);
+document.getElementById("sm-newtab")?.addEventListener("click", () => { closeStartMenu(); createTab(); });
+document.getElementById("sm-games")?.addEventListener("click", () => { closeStartMenu(); openGamesHub(); });
+document.getElementById("sm-links")?.addEventListener("click", () => { closeStartMenu(); openMirrorsModal(); });
+document.getElementById("sm-settings")?.addEventListener("click", () => { closeStartMenu(); openSettingsModal(); });
+document.getElementById("sm-history")?.addEventListener("click", () => { closeStartMenu(); renderHistory(); historyModal.classList.add("open"); });
+document.getElementById("sm-popout")?.addEventListener("click", () => { closeStartMenu(); if (!openCloakedPopout()) alert("Allow popups to open Popout Mode."); });
+document.getElementById("sm-panic")?.addEventListener("click", triggerPanic);
+document.getElementById("sm-rotate")?.addEventListener("click", () => {
+  const currentIdx = NODE_PRESETS.findIndex((n) => n.url === activeNodeUrl);
+  const nextNode = NODE_PRESETS[(currentIdx + 1) % NODE_PRESETS.length];
+  if (nextNode.id === "default") localStorage.removeItem(NODE_KEY);
+  else localStorage.setItem(NODE_KEY, nextNode.url);
+  location.reload();
+});
+
 // ================= HISTORY & WIPE =================
 function recordHistory(url) {
   if (!url || url === "about:blank") return;
@@ -437,10 +660,7 @@ function renderHistory() {
   for (const item of historyItems) {
     const row = document.createElement("div");
     row.className = "history-item";
-    const timeStr = new Date(item.time).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    const timeStr = new Date(item.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
     row.innerHTML = `
       <div class="history-meta">
@@ -493,17 +713,13 @@ historyModal?.addEventListener("click", (e) => {
   if (e.target === historyModal) historyModal.classList.remove("open");
 });
 
-// ================= SESSION, BOOKMARKS & CUSTOM TILES =================
+// ================= SESSION, BOOKMARKS & DESKTOP ICONS =================
 function saveSession() {
   try {
     const activeIndex = Math.max(0, tabs.findIndex((t) => t.id === activeTabId));
     const payload = {
       activeIndex,
-      tabs: tabs.map((t) => ({
-        title: t.title,
-        url: t.url,
-        isHome: t.isHome,
-      })),
+      tabs: tabs.map((t) => ({ title: t.title, url: t.url, isHome: t.isHome })),
     };
     localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
   } catch {}
@@ -559,8 +775,7 @@ function renderBookmarks() {
 
 function updateStarState() {
   const active = getActiveTab();
-  const isStarred =
-    active && !active.isHome && bookmarks.some((b) => b.url === active.url);
+  const isStarred = active && !active.isHome && bookmarks.some((b) => b.url === active.url);
   starBtn.textContent = isStarred ? "★" : "☆";
   starBtn.classList.toggle("starred", Boolean(isStarred));
 }
@@ -572,47 +787,68 @@ function saveTiles() {
 
 function renderShortcuts() {
   shortcutsGrid.innerHTML = "";
+
+  // Built-in Desktop Apps
+  const systemApps = [
+    { icon: "🎮", name: "Games Hub", action: openGamesHub },
+    { icon: "🔗", name: "Sync Links", action: openMirrorsModal },
+    { icon: "⚙️", name: "Settings", action: openSettingsModal },
+  ];
+
+  for (const app of systemApps) {
+    const el = document.createElement("div");
+    el.className = "desk-icon";
+    el.innerHTML = `<div class="d-glyph">${app.icon}</div><div class="d-label">${app.name}</div>`;
+    el.addEventListener("click", app.action);
+    shortcutsGrid.appendChild(el);
+  }
+
+  // Customizable Website Shortcuts
   tiles.forEach((tile, idx) => {
-    const card = document.createElement("div");
-    card.className = "card";
-    card.title = tile.url;
+    const el = document.createElement("div");
+    el.className = "desk-icon";
+    el.title = tile.url;
 
     const delBtn = document.createElement("button");
-    delBtn.className = "card-del";
+    delBtn.className = "desk-del";
     delBtn.type = "button";
     delBtn.textContent = "×";
-    delBtn.title = "Remove shortcut";
+    delBtn.title = "Remove icon";
     delBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       tiles.splice(idx, 1);
       saveTiles();
     });
 
-    const iconDiv = document.createElement("div");
-    iconDiv.className = "tile-icon";
-    iconDiv.textContent = tile.icon || "🌐";
+    const glyph = document.createElement("div");
+    glyph.className = "d-glyph";
+    glyph.textContent = tile.icon || "🌐";
 
-    const nameSpan = document.createElement("span");
-    nameSpan.textContent = tile.name;
+    const label = document.createElement("div");
+    label.className = "d-label";
+    label.textContent = tile.name;
 
-    card.appendChild(delBtn);
-    card.appendChild(iconDiv);
-    card.appendChild(nameSpan);
-    card.addEventListener("click", () => navigate(tile.url));
-    shortcutsGrid.appendChild(card);
+    el.appendChild(delBtn);
+    el.appendChild(glyph);
+    el.appendChild(label);
+    el.addEventListener("click", () => navigate(tile.url));
+    shortcutsGrid.appendChild(el);
   });
 
-  const addCard = document.createElement("div");
-  addCard.className = "card add-tile";
-  addCard.innerHTML = `<div class="tile-icon">＋</div><span>Add Site</span>`;
-  addCard.addEventListener("click", () => {
+  // Add Icon tile
+  const addEl = document.createElement("div");
+  addEl.className = "desk-icon";
+  addEl.style.borderStyle = "dashed";
+  addEl.style.borderColor = "var(--border-glass)";
+  addEl.innerHTML = `<div class="d-glyph">＋</div><div class="d-label">Add Site</div>`;
+  addEl.addEventListener("click", () => {
     tileIconInput.value = "🌐";
     tileNameInput.value = "";
     tileUrlInput.value = "";
     tileModal.classList.add("open");
     tileNameInput.focus();
   });
-  shortcutsGrid.appendChild(addCard);
+  shortcutsGrid.appendChild(addEl);
 }
 
 document.getElementById("btn-tile-cancel")?.addEventListener("click", () => {
@@ -773,7 +1009,7 @@ async function bootEngine(attempt = 0) {
   return bootPromise;
 }
 
-// ================= TABS & AUTO TAB-SLEEPING =================
+// ================= TABS, TASKBAR WINDOWS & AUTO TAB-SLEEPING =================
 const SLEEP_AFTER_MS = 5 * 60 * 1000;
 
 function checkSleepingTabs() {
@@ -815,6 +1051,7 @@ function getActiveTab() {
 
 function renderTabs() {
   tabBar.querySelectorAll(".tab").forEach((el) => el.remove());
+  if (taskbarWindows) taskbarWindows.innerHTML = "";
 
   for (const tab of tabs) {
     const el = document.createElement("div");
@@ -840,8 +1077,24 @@ function renderTabs() {
     el.appendChild(titleSpan);
     el.appendChild(closeBtn);
     el.addEventListener("click", () => switchTab(tab.id));
-
     tabBar.insertBefore(el, newTabBtn);
+
+    // Mirror open tabs in the bottom Taskbar
+    if (taskbarWindows) {
+      const tbBtn = document.createElement("button");
+      tbBtn.type = "button";
+      tbBtn.className = "tb-win" + (tab.id === activeTabId && !tab.isHome ? " active" : "");
+      tbBtn.textContent = tab.isHome ? "🖥️ Desktop" : `🌐 ${tab.title}`;
+      tbBtn.title = tab.url || "Desktop";
+      tbBtn.addEventListener("click", () => {
+        if (tab.id === activeTabId && !tab.isHome) {
+          showDesktop();
+        } else {
+          switchTab(tab.id);
+        }
+      });
+      taskbarWindows.appendChild(tbBtn);
+    }
   }
 }
 
@@ -873,7 +1126,7 @@ function createTab(initialUrl = null, skipSave = false) {
   const id = ++tabCounter;
   const tab = {
     id,
-    title: "New Tab",
+    title: "Desktop",
     url: "",
     isHome: true,
     isSleeping: false,
@@ -1070,7 +1323,7 @@ async function restoreSession() {
 
     tabs = saved.tabs.map((item) => ({
       id: ++tabCounter,
-      title: item.title || "New Tab",
+      title: item.title || "Desktop",
       url: item.url || "",
       isHome: Boolean(item.isHome || !item.url),
       isSleeping: false,
@@ -1129,15 +1382,7 @@ document.getElementById("hero-form")?.addEventListener("submit", (e) => {
   navigate(heroUrl.value);
 });
 
-document.getElementById("btn-home")?.addEventListener("click", () => {
-  const tab = getActiveTab();
-  if (!tab) return;
-  tab.isHome = true;
-  tab.title = "New Tab";
-  tab.url = "";
-  syncView();
-  saveSession();
-});
+document.getElementById("btn-home")?.addEventListener("click", showDesktop);
 
 document.getElementById("btn-back")?.addEventListener("click", () => {
   const tab = getActiveTab();
@@ -1198,7 +1443,7 @@ function populateNodePresets() {
   nodePreset.appendChild(customOpt);
 }
 
-document.getElementById("btn-node")?.addEventListener("click", () => {
+function openSettingsModal() {
   populateNodePresets();
   const saved = localStorage.getItem(NODE_KEY) || DEFAULT_NODE;
   const match = NODE_PRESETS.find((n) => n.url === saved);
@@ -1222,8 +1467,9 @@ document.getElementById("btn-node")?.addEventListener("click", () => {
 
   nodeModal.classList.add("open");
   renderServerPings();
-});
+}
 
+document.getElementById("btn-node")?.addEventListener("click", openSettingsModal);
 document.getElementById("btn-ping-refresh")?.addEventListener("click", renderServerPings);
 
 nodePreset?.addEventListener("change", () => {
@@ -1243,7 +1489,7 @@ themePreset?.addEventListener("change", () => applyTheme(themePreset.value));
 document.getElementById("btn-reset-tiles")?.addEventListener("click", () => {
   tiles = getDefaultTiles();
   saveTiles();
-  showToast("Home grid restored to defaults.");
+  showToast("Desktop icons restored to defaults.");
 });
 
 document.getElementById("btn-node-rotate")?.addEventListener("click", () => {
@@ -1256,6 +1502,7 @@ document.getElementById("btn-node-rotate")?.addEventListener("click", () => {
 
 document.getElementById("btn-node-cancel")?.addEventListener("click", () => {
   applyTheme(prefs.theme);
+  applyWallpaper();
   nodeModal.classList.remove("open");
 });
 
@@ -1273,6 +1520,7 @@ document.getElementById("btn-node-save")?.addEventListener("click", () => {
   prefs.theme = themePreset.value;
   savePrefs();
   applyTheme(prefs.theme);
+  applyWallpaper();
   applyCloak(prefs.cloak);
 
   const val = nodeInput.value.trim();
@@ -1291,24 +1539,23 @@ document.getElementById("btn-node-save")?.addEventListener("click", () => {
   }
 
   nodeModal.classList.remove("open");
-  if (newNode !== prevNode) {
-    location.reload();
-  } else {
-    showToast("Settings saved.");
-  }
+  if (newNode !== prevNode) location.reload();
+  else showToast("Settings saved.");
 });
 
 nodeModal?.addEventListener("click", (e) => {
   if (e.target === nodeModal) {
     applyTheme(prefs.theme);
+    applyWallpaper();
     nodeModal.classList.remove("open");
   }
 });
 
-// ================= BACKUP LINKS & SHARE MODAL =================
-function renderMirrors() {
+// ================= BACKUP LINKS & CROSS-SITE TIMER SYNC MODAL =================
+function openMirrorsModal() {
   mirrorsList.innerHTML = "";
   for (const m of BACKUP_MIRRORS) {
+    const syncedUrl = buildSyncedUrl(m.url);
     const row = document.createElement("div");
     row.className = "mirror-item";
     row.innerHTML = `
@@ -1324,25 +1571,23 @@ function renderMirrors() {
     row.querySelector(".history-title").textContent = m.name;
     row.querySelector(".history-url").textContent = m.url;
     row.querySelector(".btn-copy-one").addEventListener("click", () => {
-      navigator.clipboard?.writeText(m.url);
-      showToast(`Copied ${m.name}`);
+      navigator.clipboard?.writeText(syncedUrl);
+      showToast(`Copied synced link for ${m.name}`);
     });
     row.querySelector(".btn-open-one").addEventListener("click", () => {
-      window.open(m.url, "_blank");
+      window.open(syncedUrl, "_blank");
     });
     mirrorsList.appendChild(row);
   }
+  mirrorsModal.classList.add("open");
 }
 
-document.getElementById("btn-mirrors")?.addEventListener("click", () => {
-  renderMirrors();
-  mirrorsModal.classList.add("open");
-});
+document.getElementById("btn-mirrors")?.addEventListener("click", openMirrorsModal);
 
-document.getElementById("btn-copy-share")?.addEventListener("click", () => {
-  const shareText = `Classroom Notes: ${location.origin}/ (Backup: ${BACKUP_MIRRORS[1].url})`;
-  navigator.clipboard?.writeText(shareText);
-  showToast("Share link copied to clipboard!");
+document.getElementById("btn-copy-sync")?.addEventListener("click", () => {
+  const synced = buildSyncedUrl(location.origin + "/");
+  navigator.clipboard?.writeText(synced);
+  showToast("Synced timer link copied!");
 });
 
 document.getElementById("btn-mirrors-close")?.addEventListener("click", () => {
@@ -1411,7 +1656,6 @@ function launchGame(id) {
   else if (id === "aim") startAim();
 }
 
-// 1. Neon Snake
 function startSnake() {
   gameTitleEl.textContent = "🐍 Neon Snake";
   const canvas = document.createElement("canvas");
@@ -1482,7 +1726,6 @@ function startSnake() {
   };
 }
 
-// 2. 2048
 function start2048() {
   gameTitleEl.textContent = "🔢 2048";
   const gridEl = document.createElement("div");
@@ -1574,7 +1817,6 @@ function start2048() {
   stopCurrentGame = () => window.removeEventListener("keydown", onKey);
 }
 
-// 3. Flappy Pulse
 function startFlappy() {
   gameTitleEl.textContent = "⚡ Flappy Pulse";
   const canvas = document.createElement("canvas");
@@ -1647,7 +1889,6 @@ function startFlappy() {
   };
 }
 
-// 4. Aim Trainer
 function startAim() {
   gameTitleEl.textContent = "🎯 Aim Trainer (30s)";
   const canvas = document.createElement("canvas");
@@ -1722,17 +1963,19 @@ function startAim() {
   };
 }
 
-document.querySelectorAll(".game-card").forEach((card) => {
-  card.addEventListener("click", () => launchGame(card.dataset.game));
-});
-
-document.getElementById("btn-games")?.addEventListener("click", () => {
+function openGamesHub() {
   closeActiveGame();
   gameStage.classList.remove("active");
   gamesMenu.style.display = "grid";
   document.getElementById("games-sub").style.display = "block";
   gamesModal.classList.add("open");
+}
+
+document.querySelectorAll(".game-card").forEach((card) => {
+  card.addEventListener("click", () => launchGame(card.dataset.game));
 });
+
+document.getElementById("btn-games")?.addEventListener("click", openGamesHub);
 
 document.getElementById("btn-game-back")?.addEventListener("click", () => {
   closeActiveGame();
@@ -1760,8 +2003,10 @@ gamesModal?.addEventListener("click", (e) => {
 // ================= BOOT =================
 renderShortcuts();
 renderBookmarks();
+updateClock();
+setInterval(updateClock, 10000);
 
-const unlockedViaUrl = checkUrlUnlock();
+const unlockedViaUrl = checkUrlUnlockAndSync();
 
 if (!unlockedViaUrl && !hasValidPass()) {
   accessGate.classList.add("open");
