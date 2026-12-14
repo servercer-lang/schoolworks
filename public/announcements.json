@@ -1,0 +1,7 @@
+{
+  "enabled": false,
+  "id": "dec-2026-v1",
+  "message": "New Web Desktop is live! Try the Music app, Live Chat, and Custom Themes in Settings.",
+  "actionLabel": "Open Settings",
+  "actionType": "settings"
+}

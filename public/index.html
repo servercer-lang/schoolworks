@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="midnight">
+<html lang="en" data-theme="midnight" data-cursor="default">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -26,6 +26,7 @@
       --danger: #ef4444;
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
+      --glass-blur: 16px;
     }
 
     [data-theme="amoled"] {
@@ -76,6 +77,19 @@
       --text-muted: #86efac;
     }
 
+    [data-cursor="neon"], [data-cursor="neon"] * {
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%2338bdf8' stroke='%23020617' stroke-width='1.5' d='M4 2l14 11-6 1 3 7-3 1-3-7-5 4z'/%3E%3C/svg%3E") 4 2, auto !important;
+    }
+    [data-cursor="retro"], [data-cursor="retro"] * {
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 16 16'%3E%3Cpath fill='%23ffffff' stroke='%23000000' stroke-width='1' d='M1 1h2v2h2v2h2v2h2v2H6v4H4V9H1z'/%3E%3C/svg%3E") 1 1, auto !important;
+    }
+    [data-cursor="crosshair"], [data-cursor="crosshair"] * {
+      cursor: crosshair !important;
+    }
+    [data-cursor="dot"], [data-cursor="dot"] * {
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='5' fill='%23a855f7' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E") 10 10, auto !important;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
@@ -89,7 +103,6 @@
       transition: background 0.25s ease;
     }
 
-    /* Top Browser Chrome */
     .tab-bar {
       display: flex;
       align-items: center;
@@ -100,7 +113,6 @@
       overflow-x: auto;
       scrollbar-width: none;
     }
-
     .tab-bar::-webkit-scrollbar { display: none; }
 
     .tab {
@@ -123,24 +135,15 @@
       transition: all 0.18s ease;
       flex-shrink: 0;
     }
-
     .tab:hover { background: rgba(255, 255, 255, 0.1); color: var(--text-main); }
-
     .tab.active {
       background: var(--bg-tab-active);
       border-color: var(--border-glass);
       color: var(--text-main);
       box-shadow: 0 -2px 14px var(--accent-glow);
     }
-
     .tab.sleeping { opacity: 0.65; font-style: italic; }
-
-    .tab-title {
-      flex: 1;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+    .tab-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     .tab-close {
       background: transparent;
@@ -154,9 +157,7 @@
       place-items: center;
       font-size: 14px;
       line-height: 1;
-      transition: background 0.15s, color 0.15s;
     }
-
     .tab-close:hover { background: rgba(248, 113, 113, 0.22); color: #f87171; }
 
     .new-tab-btn {
@@ -171,16 +172,9 @@
       display: grid;
       place-items: center;
       font-size: 17px;
-      line-height: 1;
       flex-shrink: 0;
-      transition: all 0.18s ease;
     }
-
-    .new-tab-btn:hover {
-      background: var(--accent);
-      color: #fff;
-      box-shadow: 0 0 12px var(--accent-glow);
-    }
+    .new-tab-btn:hover { background: var(--accent); color: #fff; }
 
     .topbar {
       display: flex;
@@ -188,13 +182,12 @@
       gap: 6px;
       padding: 6px 12px;
       background: var(--bg-panel);
-      backdrop-filter: blur(16px);
+      backdrop-filter: blur(var(--glass-blur));
       border-bottom: 1px solid var(--border-glass);
       z-index: 20;
       overflow-x: auto;
       scrollbar-width: none;
     }
-
     .topbar::-webkit-scrollbar { display: none; }
 
     .nav-btn {
@@ -215,23 +208,11 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
-
-    .nav-btn:hover {
-      background: var(--accent);
-      color: #fff;
-      box-shadow: 0 0 14px var(--accent-glow);
-      transform: translateY(-1px);
-    }
-
+    .nav-btn:hover { background: var(--accent); color: #fff; box-shadow: 0 0 14px var(--accent-glow); }
     [data-theme="amoled"] .nav-btn:hover { color: #000; }
-
-    .nav-btn.starred {
-      color: #facc15;
-      border-color: rgba(250, 204, 21, 0.45);
-    }
+    .nav-btn.starred { color: #facc15; border-color: rgba(250, 204, 21, 0.45); }
 
     .url-form { flex: 1; min-width: 160px; display: flex; }
-
     .url-input {
       width: 100%;
       height: 32px;
@@ -242,13 +223,8 @@
       color: var(--text-main);
       font-size: 13px;
       outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
     }
-
-    .url-input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-glow);
-    }
+    .url-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
 
     .bookmarks-bar {
       display: flex;
@@ -261,7 +237,6 @@
       scrollbar-width: none;
       z-index: 15;
     }
-
     .bookmarks-bar::-webkit-scrollbar { display: none; }
 
     .bm-item {
@@ -277,24 +252,10 @@
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.18s ease;
     }
-
     .bm-item:hover { background: var(--bg-tab-active); border-color: var(--accent); }
-
-    .bm-del {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 13px;
-      cursor: pointer;
-      line-height: 1;
-      padding: 0 2px;
-      border-radius: 4px;
-    }
-
-    .bm-del:hover { color: #f87171; background: rgba(248, 113, 113, 0.18); }
-
+    .bm-del { background: transparent; border: none; color: var(--text-muted); font-size: 13px; cursor: pointer; }
+    .bm-del:hover { color: #f87171; }
     .bm-add {
       background: transparent;
       border: 1px dashed var(--border-glass);
@@ -307,15 +268,22 @@
       white-space: nowrap;
     }
 
-    .bm-add:hover { background: var(--bg-tab-active); border-color: var(--accent); }
-
-    /* Workspace & Windows Desktop */
-    .workspace {
-      position: relative;
-      flex: 1;
-      display: flex;
-      overflow: hidden;
+    .announcement-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 14px;
+      background: linear-gradient(90deg, var(--bg-tab-active), rgba(15, 23, 42, 0.92));
+      border-bottom: 1px solid var(--accent);
+      font-size: 12.5px;
+      z-index: 18;
     }
+    .announcement-banner.open { display: flex; }
+    .announcement-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .announcement-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .workspace { position: relative; flex: 1; display: flex; overflow: hidden; }
 
     .desktop-view {
       position: absolute;
@@ -330,7 +298,6 @@
       background-position: center;
       background-repeat: no-repeat;
     }
-
     .desktop-view::before {
       content: "";
       position: absolute;
@@ -339,24 +306,19 @@
       pointer-events: none;
       z-index: 0;
     }
-
     .desktop-view.hidden { display: none; }
 
     .desktop-layer {
       position: relative;
       z-index: 1;
       display: grid;
-      grid-template-columns: 240px 1fr;
+      grid-template-columns: 250px 1fr;
       gap: 24px;
       height: 100%;
       align-items: start;
     }
-
     @media (max-width: 780px) {
-      .desktop-layer {
-        grid-template-columns: 1fr;
-        overflow-y: auto;
-      }
+      .desktop-layer { grid-template-columns: 1fr; overflow-y: auto; }
     }
 
     .desktop-icons {
@@ -379,26 +341,19 @@
       border-radius: 12px;
       background: rgba(10, 16, 32, 0.45);
       border: 1px solid transparent;
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(var(--glass-blur));
       cursor: pointer;
       text-align: center;
       user-select: none;
       transition: all 0.18s ease;
     }
-
     .desk-icon:hover {
       background: var(--bg-tab-active);
       border-color: var(--accent);
       transform: translateY(-2px);
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
     }
-
-    .desk-icon .d-glyph {
-      font-size: 26px;
-      line-height: 1;
-      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
-    }
-
+    .desk-icon .d-glyph { font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5)); }
     .desk-icon .d-label {
       font-size: 12px;
       font-weight: 600;
@@ -425,9 +380,7 @@
       opacity: 0;
       display: grid;
       place-items: center;
-      transition: opacity 0.15s, background 0.15s;
     }
-
     .desk-icon:hover .desk-del { opacity: 1; }
     .desk-del:hover { background: var(--danger); color: #fff; }
 
@@ -442,7 +395,6 @@
     }
 
     .brand { text-align: center; }
-
     .brand h1 {
       font-size: clamp(2rem, 4.5vw, 3.1rem);
       font-weight: 800;
@@ -452,14 +404,7 @@
       -webkit-text-fill-color: transparent;
       filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.45));
     }
-
-    .brand p {
-      color: var(--text-main);
-      opacity: 0.82;
-      margin-top: 6px;
-      font-size: 14px;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
-    }
+    .brand p { color: var(--text-main); opacity: 0.82; margin-top: 6px; font-size: 14px; }
 
     .hero-search {
       width: 100%;
@@ -470,10 +415,9 @@
       background: var(--bg-panel);
       border: 1px solid var(--border-glass);
       border-radius: 16px;
-      backdrop-filter: blur(20px);
+      backdrop-filter: blur(var(--glass-blur));
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
-
     .hero-search input {
       flex: 1;
       background: transparent;
@@ -483,7 +427,6 @@
       padding: 10px 14px;
       outline: none;
     }
-
     .hero-search button {
       background: var(--accent);
       color: #fff;
@@ -492,82 +435,92 @@
       padding: 0 22px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s ease;
     }
-
     [data-theme="amoled"] .hero-search button { color: #000; }
 
-    .hero-search button:hover {
-      background: var(--accent-hover);
-      box-shadow: 0 0 20px var(--accent-glow);
-    }
-
-    #frames-container {
-      position: relative;
-      flex: 1;
-      width: 100%;
-      height: 100%;
-    }
-
-    .tab-frame {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: #fff;
-      display: none;
-    }
-
+    #frames-container { position: relative; flex: 1; width: 100%; height: 100%; }
+    .tab-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: none; background: #fff; display: none; }
     .tab-frame.active { display: block; }
+    #error-box { color: #f87171; font-size: 13px; max-width: 580px; text-align: center; min-height: 18px; }
 
-    #error-box {
-      color: #f87171;
+    .os-window {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(560px, 94vw);
+      max-height: 80vh;
+      background: var(--bg-panel);
+      backdrop-filter: blur(var(--glass-blur));
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 50;
+    }
+    .os-window.open { display: flex; }
+    .os-window.wide { width: min(720px, 95vw); }
+    .os-window.dragged { transform: none; }
+
+    .win-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: rgba(4, 8, 20, 0.72);
+      border-bottom: 1px solid var(--border-glass);
+      cursor: move;
+      user-select: none;
+    }
+    .win-title { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .win-controls { display: flex; gap: 6px; }
+    .win-ctrl {
+      width: 26px;
+      height: 24px;
+      border-radius: 7px;
+      border: 1px solid var(--border-glass);
+      background: var(--bg-tab);
+      color: var(--text-main);
       font-size: 13px;
-      max-width: 580px;
-      text-align: center;
-      min-height: 18px;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .win-ctrl:hover { background: var(--accent); color: #fff; }
+    .win-ctrl.close:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+    .win-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
     }
 
-    /* Windows-Style Bottom Taskbar */
     .taskbar {
-      height: 46px;
+      height: 48px;
       background: rgba(8, 13, 28, 0.92);
-      backdrop-filter: blur(20px);
+      backdrop-filter: blur(var(--glass-blur));
       border-top: 1px solid var(--border-glass);
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 0 10px;
-      gap: 10px;
+      gap: 8px;
       z-index: 40;
       user-select: none;
     }
-
-    .tb-left,
-    .tb-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .tb-center {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      padding: 0 4px;
-    }
-
+    .tb-left, .tb-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .tb-center { flex: 1; display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; padding: 0 4px; }
     .tb-center::-webkit-scrollbar { display: none; }
 
     .start-btn {
       height: 34px;
-      padding: 0 12px;
+      padding: 0 11px;
       border-radius: 9px;
       border: 1px solid var(--border-glass);
       background: var(--bg-tab-active);
@@ -578,41 +531,29 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.18s ease;
     }
-
-    .start-btn:hover,
-    .start-btn.open {
-      background: var(--accent);
-      color: #fff;
-      box-shadow: 0 0 16px var(--accent-glow);
-    }
-
-    [data-theme="amoled"] .start-btn:hover,
-    [data-theme="amoled"] .start-btn.open { color: #000; }
+    .start-btn:hover, .start-btn.open { background: var(--accent); color: #fff; }
+    [data-theme="amoled"] .start-btn:hover, [data-theme="amoled"] .start-btn.open { color: #000; }
 
     .tb-app {
       height: 34px;
-      padding: 0 10px;
+      padding: 0 9px;
       border-radius: 8px;
       border: 1px solid transparent;
       background: transparent;
       color: var(--text-main);
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 14px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      transition: all 0.16s ease;
-      white-space: nowrap;
+      justify-content: center;
     }
-
     .tb-app:hover { background: var(--bg-tab); border-color: var(--border-glass); }
+    .tb-app.running { border-bottom: 2px solid var(--accent); background: var(--bg-tab); }
 
     .tb-win {
       height: 32px;
-      max-width: 150px;
+      max-width: 145px;
       padding: 0 10px;
       border-radius: 8px;
       border: 1px solid var(--border-glass);
@@ -625,14 +566,38 @@
       text-overflow: ellipsis;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: all 0.16s ease;
     }
+    .tb-win.active { background: var(--bg-tab-active); border-color: var(--accent); color: var(--text-main); }
 
-    .tb-win.active {
-      background: var(--bg-tab-active);
-      border-color: var(--accent);
+    .tb-music-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 10px;
+      background: var(--bg-tab);
+      border: 1px solid var(--border-glass);
+      max-width: 210px;
+    }
+    .tb-m-btn {
+      background: transparent;
+      border: none;
       color: var(--text-main);
-      box-shadow: inset 0 -2px 0 var(--accent);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 5px;
+    }
+    .tb-m-btn:hover { background: var(--bg-tab-active); }
+    .tb-m-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent-soft);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+      max-width: 110px;
     }
 
     .status-pill {
@@ -644,7 +609,6 @@
       border-radius: 999px;
       white-space: nowrap;
     }
-
     .timer-pill {
       font-size: 11.5px;
       font-weight: 600;
@@ -656,31 +620,19 @@
       border-radius: 999px;
       white-space: nowrap;
     }
+    .timer-pill.expiring { color: #fbbf24; background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.35); }
 
-    .timer-pill.expiring {
-      color: #fbbf24;
-      background: rgba(245, 158, 11, 0.14);
-      border-color: rgba(245, 158, 11, 0.35);
-    }
+    .tb-clock { text-align: right; line-height: 1.15; padding: 0 4px; font-variant-numeric: tabular-nums; }
+    .tb-clock .c-time { font-size: 11.5px; font-weight: 700; }
+    .tb-clock .c-date { font-size: 10px; color: var(--text-muted); }
 
-    .tb-clock {
-      text-align: right;
-      line-height: 1.15;
-      padding: 0 6px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .tb-clock .c-time { font-size: 12px; font-weight: 700; color: var(--text-main); }
-    .tb-clock .c-date { font-size: 10.5px; color: var(--text-muted); }
-
-    /* Start Menu Popup */
     .start-menu {
       position: fixed;
       left: 10px;
-      bottom: 54px;
+      bottom: 56px;
       width: 310px;
       background: var(--bg-panel);
-      backdrop-filter: blur(22px);
+      backdrop-filter: blur(var(--glass-blur));
       border: 1px solid var(--border-glass);
       border-radius: 16px;
       padding: 16px;
@@ -689,24 +641,10 @@
       flex-direction: column;
       gap: 12px;
       z-index: 45;
-      animation: fadeIn 0.16s ease;
     }
-
     .start-menu.open { display: flex; }
-
-    .start-menu h3 {
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--accent-soft);
-    }
-
-    .start-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
+    .start-menu h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-soft); }
+    .start-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .start-tile {
       display: flex;
       flex-direction: column;
@@ -720,108 +658,41 @@
       font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
+    .start-tile:hover { background: var(--bg-tab-active); border-color: var(--accent); }
+    .start-footer { display: flex; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border-glass); }
 
-    .start-tile:hover {
-      background: var(--bg-tab-active);
-      border-color: var(--accent);
-    }
-
-    .start-footer {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border-glass);
-    }
-
-    /* Modals */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.74);
-      backdrop-filter: blur(8px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 60;
-      padding: 16px;
-    }
-
-    .modal-backdrop.open { display: flex; }
-
-    .modal {
+    .win-body label, .modal label { font-size: 12px; font-weight: 600; color: var(--accent-soft); display: block; margin-bottom: 5px; }
+    .win-body input[type="text"], .win-body select, .win-body textarea,
+    .modal input[type="text"], .modal select {
       width: 100%;
-      max-width: 520px;
-      max-height: 88vh;
-      overflow-y: auto;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-glass);
-      border-radius: 18px;
-      padding: 22px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      animation: fadeIn 0.2s ease;
-    }
-
-    .modal.modal-wide { max-width: 660px; }
-    .modal h2 { font-size: 18px; font-weight: 700; }
-    .modal p { font-size: 13px; color: var(--text-muted); line-height: 1.45; }
-
-    .modal label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--accent-soft);
-      display: block;
-      margin-bottom: 6px;
-    }
-
-    .modal input[type="text"],
-    .modal select {
-      width: 100%;
-      height: 38px;
-      padding: 0 12px;
+      padding: 8px 12px;
       border-radius: 10px;
       border: 1px solid var(--border-glass);
       background: rgba(2, 6, 23, 0.85);
       color: var(--text-main);
       font-size: 13px;
       outline: none;
+      font-family: inherit;
     }
+    .win-body input:focus, .win-body select:focus, .win-body textarea:focus { border-color: var(--accent); }
 
-    .modal input:focus,
-    .modal select:focus { border-color: var(--accent); }
-
-    .settings-tabs {
-      display: flex;
-      gap: 6px;
-      border-bottom: 1px solid var(--border-glass);
-      padding-bottom: 10px;
-    }
-
-    .settings-tab {
+    .settings-tabs, .app-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border-glass); padding-bottom: 10px; }
+    .settings-tab, .app-tab {
       flex: 1;
       background: var(--bg-tab);
       border: 1px solid transparent;
       color: var(--text-muted);
-      padding: 8px 10px;
-      border-radius: 10px;
+      padding: 7px 10px;
+      border-radius: 9px;
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
     }
+    .settings-tab.active, .app-tab.active { background: var(--bg-tab-active); border-color: var(--accent); color: var(--text-main); }
 
-    .settings-tab.active {
-      background: var(--bg-tab-active);
-      border-color: var(--accent);
-      color: var(--text-main);
-    }
-
-    .settings-pane { display: none; flex-direction: column; gap: 12px; }
-    .settings-pane.active { display: flex; }
+    .settings-pane, .app-pane { display: none; flex-direction: column; gap: 12px; }
+    .settings-pane.active, .app-pane.active { display: flex; }
 
     .toggle-row {
       display: flex;
@@ -833,222 +704,181 @@
       background: var(--bg-tab);
       border: 1px solid var(--border-glass);
     }
-
     .toggle-row strong { display: block; font-size: 13px; }
     .toggle-row small { display: block; font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .toggle-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
 
-    .toggle-row input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--accent);
-      cursor: pointer;
-      flex-shrink: 0;
-    }
+    .wallpaper-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--bg-tab); border: 1px solid var(--border-glass); }
+    .wallpaper-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .color-swatch { width: 22px; height: 22px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.5); background: var(--accent); }
 
-    .wallpaper-box {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 12px;
-      border-radius: 12px;
-      background: var(--bg-tab);
-      border: 1px solid var(--border-glass);
-    }
-
-    .wallpaper-actions {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .color-swatch {
-      width: 24px;
-      height: 24px;
-      border-radius: 999px;
-      border: 2px solid rgba(255, 255, 255, 0.5);
-      background: var(--accent);
-    }
-
-    .ping-list { display: flex; flex-direction: column; gap: 6px; }
-
-    .ping-row {
+    .ping-list, .mirrors-list, .history-list { display: flex; flex-direction: column; gap: 7px; max-height: 260px; overflow-y: auto; }
+    .ping-row, .mirror-item, .history-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       padding: 8px 12px;
       border-radius: 10px;
       background: rgba(2, 6, 23, 0.55);
       border: 1px solid var(--border-glass);
       font-size: 12.5px;
     }
-
-    .ping-badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .ping-fast { background: rgba(16, 185, 129, 0.2); color: #34d399; }
-    .ping-slow { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
-    .ping-down { background: rgba(239, 68, 68, 0.2); color: #f87171; }
-    .ping-wait { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 4px;
-      flex-wrap: wrap;
-    }
-
-    .btn-secondary {
-      background: var(--bg-tab);
-      border: 1px solid var(--border-glass);
-      color: var(--text-main);
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-secondary:hover { border-color: var(--accent); }
-
-    .btn-primary {
-      background: var(--accent);
-      border: none;
-      color: #fff;
-      padding: 8px 16px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    [data-theme="amoled"] .btn-primary { color: #000; }
-    .btn-primary:hover { background: var(--accent-hover); }
-
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.16);
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      color: #fca5a5;
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-danger:hover { background: var(--danger); color: #fff; }
-
-    .history-list,
-    .mirrors-list {
-      max-height: 280px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding-right: 4px;
-    }
-
-    .history-item,
-    .mirror-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 9px 12px;
-      border-radius: 10px;
-      background: var(--bg-tab);
-      border: 1px solid var(--border-glass);
-    }
-
     .history-item { cursor: pointer; }
     .history-item:hover { background: var(--bg-tab-active); border-color: var(--accent); }
-
     .history-meta { min-width: 0; flex: 1; }
     .history-title { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .history-url { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .history-time { font-size: 11px; color: var(--accent-soft); white-space: nowrap; }
     .mirror-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
-    /* Games Hub */
-    .games-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .ping-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+    .ping-fast { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .ping-slow { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .ping-down { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .ping-wait { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
 
-    .game-card {
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+    .btn-secondary {
       background: var(--bg-tab);
       border: 1px solid var(--border-glass);
-      border-radius: 14px;
-      padding: 16px;
+      color: var(--text-main);
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s ease;
     }
-
-    .game-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--accent);
-      box-shadow: 0 10px 24px var(--accent-glow);
+    .btn-secondary:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      padding: 7px 15px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
     }
+    [data-theme="amoled"] .btn-primary { color: #000; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
 
-    .game-card .g-icon { font-size: 24px; margin-bottom: 6px; }
-    .game-card h3 { font-size: 15px; font-weight: 700; }
-    .game-card p { font-size: 12px; margin-top: 4px; }
-
-    .game-stage { display: none; flex-direction: column; align-items: center; gap: 12px; }
-    .game-stage.active { display: flex; }
-
-    .game-hud {
-      width: 100%;
+    .music-now-playing {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 600;
-      padding: 8px 12px;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid var(--border-glass);
+    }
+    .music-art {
+      width: 48px;
+      height: 48px;
+      border-radius: 9px;
+      background: var(--bg-tab-active);
+      object-fit: cover;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+    }
+    .music-np-meta { flex: 1; min-width: 0; }
+    .music-np-title { font-size: 13.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .music-np-artist { font-size: 11.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .music-controls { display: flex; align-items: center; gap: 6px; }
+    .music-seek-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--text-muted); }
+    .music-seek-row input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+
+    .music-list { display: flex; flex-direction: column; gap: 7px; max-height: 290px; overflow-y: auto; }
+    .track-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
       border-radius: 10px;
       background: var(--bg-tab);
       border: 1px solid var(--border-glass);
     }
+    .track-row:hover { border-color: var(--accent); }
+    .track-thumb { width: 38px; height: 38px; border-radius: 7px; object-fit: cover; background: rgba(2,6,23,0.7); flex-shrink: 0; }
+    .track-info { flex: 1; min-width: 0; }
+    .track-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .track-sub { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    #game-canvas-wrap {
-      width: 100%;
+    .chat-box {
+      height: 290px;
+      overflow-y: auto;
       display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 360px;
-      background: rgba(2, 6, 23, 0.85);
-      border: 1px solid var(--border-glass);
-      border-radius: 14px;
-      padding: 12px;
-    }
-
-    #game-canvas-wrap canvas { border-radius: 10px; background: #020617; max-width: 100%; }
-
-    .g2048-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 72px);
-      grid-template-rows: repeat(4, 72px);
+      flex-direction: column;
       gap: 8px;
       padding: 10px;
-      background: #0f172a;
       border-radius: 12px;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid var(--border-glass);
     }
-
-    .g2048-cell {
-      display: grid;
-      place-items: center;
-      border-radius: 8px;
-      font-size: 20px;
-      font-weight: 800;
-      background: #1e293b;
-      color: #f8fafc;
+    .chat-msg {
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--bg-tab);
+      font-size: 12.5px;
+      line-height: 1.4;
+      word-break: break-word;
     }
+    .chat-msg.me { background: var(--bg-tab-active); border: 1px solid var(--border-glass); }
+    .chat-msg.sys { background: transparent; color: var(--text-muted); font-size: 11.5px; text-align: center; padding: 2px; }
+    .chat-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--accent-soft); margin-bottom: 3px; font-weight: 700; }
 
-    /* Access Gate */
+    .games-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .game-card { background: var(--bg-tab); border: 1px solid var(--border-glass); border-radius: 12px; padding: 14px; cursor: pointer; }
+    .game-card:hover { border-color: var(--accent); box-shadow: 0 8px 20px var(--accent-glow); }
+    .game-card .g-icon { font-size: 22px; margin-bottom: 4px; }
+    .game-card h3 { font-size: 14px; font-weight: 700; }
+    .game-card p { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+    .game-stage { display: none; flex-direction: column; align-items: center; gap: 10px; }
+    .game-stage.active { display: flex; }
+    .game-hud { width: 100%; display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 10px; background: var(--bg-tab); border: 1px solid var(--border-glass); }
+    #game-canvas-wrap { width: 100%; display: flex; justify-content: center; align-items: center; min-height: 350px; background: rgba(2, 6, 23, 0.85); border: 1px solid var(--border-glass); border-radius: 12px; padding: 10px; }
+    #game-canvas-wrap canvas { border-radius: 8px; background: #020617; max-width: 100%; }
+    .g2048-grid { display: grid; grid-template-columns: repeat(4, 70px); grid-template-rows: repeat(4, 70px); gap: 8px; padding: 10px; background: #0f172a; border-radius: 12px; }
+    .g2048-cell { display: grid; place-items: center; border-radius: 8px; font-size: 20px; font-weight: 800; background: #1e293b; color: #f8fafc; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 80;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal h2 { font-size: 17px; font-weight: 700; }
+
     .access-gate {
       position: fixed;
       inset: 0;
@@ -1060,9 +890,7 @@
       justify-content: center;
       padding: 20px;
     }
-
     .access-gate.open { display: flex; }
-
     .gate-card {
       width: 100%;
       max-width: 440px;
@@ -1071,75 +899,23 @@
       border-radius: 20px;
       padding: 28px;
       backdrop-filter: blur(20px);
-      box-shadow: 0 25px 65px rgba(0, 0, 0, 0.6);
       display: flex;
       flex-direction: column;
       gap: 16px;
       text-align: center;
     }
-
-    .gate-card h1 {
-      font-size: 24px;
-      font-weight: 800;
-      background: linear-gradient(135deg, #ffffff 0%, var(--accent-soft) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
+    .gate-card h1 { font-size: 24px; font-weight: 800; background: linear-gradient(135deg, #ffffff 0%, var(--accent-soft) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .gate-card p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
-
     .gate-divider { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: 12px; }
     .gate-divider::before, .gate-divider::after { content: ""; flex: 1; height: 1px; background: var(--border-glass); }
-
     .gate-input-row { display: flex; gap: 8px; }
-    .gate-input-row input {
-      flex: 1;
-      height: 40px;
-      padding: 0 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border-glass);
-      background: rgba(2, 6, 23, 0.85);
-      color: var(--text-main);
-      font-size: 13px;
-      outline: none;
-    }
-
-    .gate-btn-big {
-      width: 100%;
-      height: 44px;
-      border-radius: 12px;
-      border: none;
-      background: var(--accent);
-      color: #fff;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
+    .gate-input-row input { flex: 1; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border-glass); background: rgba(2, 6, 23, 0.85); color: var(--text-main); font-size: 13px; outline: none; }
+    .gate-btn-big { width: 100%; height: 44px; border-radius: 12px; border: none; background: var(--accent); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
     .gate-error { color: #f87171; font-size: 12px; min-height: 16px; }
 
-    .verify-shell {
-      position: fixed;
-      inset: 0;
-      background: var(--bg-deep);
-      z-index: 110;
-      display: none;
-      flex-direction: column;
-    }
-
+    .verify-shell { position: fixed; inset: 0; background: var(--bg-deep); z-index: 110; display: none; flex-direction: column; }
     .verify-shell.open { display: flex; }
-
-    .verify-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 16px;
-      background: var(--bg-panel);
-      border-bottom: 1px solid var(--border-glass);
-      font-size: 13px;
-      color: var(--accent-soft);
-    }
-
+    .verify-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--bg-panel); border-bottom: 1px solid var(--border-glass); font-size: 13px; color: var(--accent-soft); }
     #verify-frame { flex: 1; width: 100%; border: none; background: #fff; }
 
     .toast {
@@ -1160,14 +936,9 @@
       transition: all 0.22s ease;
       z-index: 200;
     }
-
     .toast.show { opacity: 1; transform: translateY(0); }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
   </style>
+  <style id="user-custom-css"></style>
 </head>
 <body>
   <div class="tab-bar" id="tab-bar">
@@ -1181,13 +952,7 @@
     <button class="nav-btn" id="btn-reload" title="Refresh">↻</button>
 
     <form class="url-form" id="top-form">
-      <input
-        type="text"
-        id="top-url"
-        class="url-input"
-        placeholder="Search or enter a URL..."
-        autocomplete="off"
-      />
+      <input type="text" id="top-url" class="url-input" placeholder="Search or enter a URL..." autocomplete="off" />
     </form>
 
     <button class="nav-btn" id="btn-star" title="Bookmark">☆</button>
@@ -1198,8 +963,18 @@
 
   <nav class="bookmarks-bar" id="bookmarks-bar"></nav>
 
+  <div class="announcement-banner" id="announcement-banner">
+    <div class="announcement-left">
+      <span>📢</span>
+      <span id="announcement-text"></span>
+    </div>
+    <div class="announcement-actions">
+      <button type="button" class="btn-primary" id="announcement-action" style="display:none;padding:4px 10px;font-size:11.5px;"></button>
+      <button type="button" class="btn-secondary" id="announcement-close" style="padding:4px 9px;font-size:11.5px;">Dismiss</button>
+    </div>
+  </div>
+
   <div class="workspace">
-    <!-- Windows-Style Desktop -->
     <main class="desktop-view" id="home-view">
       <div class="desktop-layer">
         <div class="desktop-icons" id="shortcuts-grid"></div>
@@ -1209,12 +984,7 @@
             <p>Web Desktop &amp; Reference Browser</p>
           </div>
           <form class="hero-search" id="hero-form">
-            <input
-              type="text"
-              id="hero-url"
-              placeholder="Search Google or type any website..."
-              autocomplete="off"
-            />
+            <input type="text" id="hero-url" placeholder="Search Google or type any website..." autocomplete="off" />
             <button type="submit">Go</button>
           </form>
           <p id="error-box"></p>
@@ -1225,92 +995,163 @@
     <div id="frames-container"></div>
   </div>
 
-  <!-- Windows-Style Bottom Taskbar -->
-  <footer class="taskbar">
-    <div class="tb-left">
-      <button type="button" class="start-btn" id="btn-start">⊞ Start</button>
-      <button type="button" class="tb-app" id="tb-desktop" title="Show Desktop">🖥️</button>
-      <button type="button" class="tb-app" id="btn-games" title="Local Games Hub">🎮</button>
-      <button type="button" class="tb-app" id="btn-mirrors" title="Backup Links &amp; Timer Sync">🔗</button>
-      <button type="button" class="tb-app" id="btn-node" title="Settings">⚙️</button>
-    </div>
-
-    <div class="tb-center" id="taskbar-windows"></div>
-
-    <div class="tb-right">
-      <span class="timer-pill" id="pass-timer" title="Time Remaining">--:--:--</span>
-      <button type="button" class="nav-btn" id="btn-stack-time" title="Add +24 Hours" style="height:28px;padding:0 8px;font-size:11.5px;">+24h</button>
-      <span class="status-pill" id="status-pill">Ready</span>
-      <div class="tb-clock">
-        <div class="c-time" id="clock-time">12:00 PM</div>
-        <div class="c-date" id="clock-date">12/13/2026</div>
+  <section class="os-window wide" id="win-music">
+    <div class="win-header">
+      <div class="win-title">🎵 Music Player</div>
+      <div class="win-controls">
+        <button type="button" class="win-ctrl win-min" data-win="win-music" title="Minimize">—</button>
+        <button type="button" class="win-ctrl close win-close" data-win="win-music" title="Close">×</button>
       </div>
     </div>
-  </footer>
+    <div class="win-body">
+      <div class="music-now-playing">
+        <img id="music-np-art" class="music-art" alt="" style="display:none;" />
+        <div id="music-np-art-fallback" class="music-art">🎵</div>
+        <div class="music-np-meta">
+          <div class="music-np-title" id="music-np-title">Nothing Playing</div>
+          <div class="music-np-artist" id="music-np-artist">Search a song, album, or pick a stream</div>
+          <div class="music-seek-row">
+            <span id="music-time">0:00</span>
+            <input type="range" id="music-seek" min="0" max="100" value="0" />
+            <input type="range" id="m-vol" min="0" max="1" step="0.05" value="0.8" style="max-width:75px;" title="Volume" />
+          </div>
+        </div>
+        <div class="music-controls">
+          <button type="button" class="btn-secondary" id="m-prev">⏮</button>
+          <button type="button" class="btn-primary" id="m-play">▶</button>
+          <button type="button" class="btn-secondary" id="m-next">⏭</button>
+        </div>
+      </div>
 
-  <!-- Start Menu -->
-  <div class="start-menu" id="start-menu">
-    <h3>Apps</h3>
-    <div class="start-grid">
-      <button type="button" class="start-tile" id="sm-newtab"><span>🌐</span>New Tab</button>
-      <button type="button" class="start-tile" id="sm-games"><span>🎮</span>Games</button>
-      <button type="button" class="start-tile" id="sm-links"><span>🔗</span>Sync Links</button>
-      <button type="button" class="start-tile" id="sm-settings"><span>⚙️</span>Settings</button>
-      <button type="button" class="start-tile" id="sm-history"><span>🕒</span>History</button>
-      <button type="button" class="start-tile" id="sm-popout"><span>🪟</span>Popout</button>
-    </div>
-    <div class="start-footer">
-      <button type="button" class="btn-secondary" id="sm-rotate" style="padding:6px 10px;font-size:12px;">Rotate IP</button>
-      <button type="button" class="btn-danger" id="sm-panic" style="padding:6px 12px;font-size:12px;">Panic Exit</button>
-    </div>
-  </div>
+      <div class="app-tabs">
+        <button type="button" class="app-tab active" data-mtab="search">🔍 Search</button>
+        <button type="button" class="app-tab" data-mtab="albums">💿 Albums</button>
+        <button type="button" class="app-tab" data-mtab="playlists">📂 Playlists</button>
+        <button type="button" class="app-tab" data-mtab="radio">📻 Radio &amp; MP3</button>
+      </div>
 
-  <!-- Access Gate -->
-  <div class="access-gate" id="access-gate">
-    <div class="gate-card">
-      <h1>Session Check</h1>
-      <p>Complete a quick check to continue to your notes.</p>
-      <button type="button" class="gate-btn-big" id="btn-get-key">Continue</button>
-      <div class="gate-divider">or</div>
-      <form class="gate-input-row" id="gate-form">
-        <input type="text" id="gate-code-input" placeholder="Code..." autocomplete="off" />
-        <button type="submit" class="btn-primary">Submit</button>
+      <div class="app-pane active" id="mtab-search">
+        <form id="music-search-form" style="display:flex;gap:8px;">
+          <input type="text" id="music-search-input" placeholder="Search any song or artist..." autocomplete="off" />
+          <button type="submit" class="btn-primary">Search</button>
+        </form>
+        <div class="music-list" id="music-results">
+          <p style="font-size:12.5px;color:var(--text-muted);text-align:center;padding:24px 0;">Type a song or artist above to search and play.</p>
+        </div>
+      </div>
+
+      <div class="app-pane" id="mtab-albums">
+        <form id="album-search-form" style="display:flex;gap:8px;">
+          <input type="text" id="album-search-input" placeholder="Search creator or album name..." autocomplete="off" />
+          <button type="submit" class="btn-primary">Find Albums</button>
+        </form>
+        <div class="music-list" id="album-results">
+          <p style="font-size:12.5px;color:var(--text-muted);text-align:center;padding:24px 0;">Search an artist or album to browse and play full tracklists.</p>
+        </div>
+      </div>
+
+      <div class="app-pane" id="mtab-playlists">
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="new-playlist-name" placeholder="New playlist name..." autocomplete="off" />
+          <button type="button" class="btn-primary" id="btn-new-playlist">+ Create</button>
+        </div>
+        <div class="music-list" id="music-playlists-list"></div>
+      </div>
+
+      <div class="app-pane" id="mtab-radio">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input type="file" id="music-mp3-input" accept="audio/*" multiple style="display:none;" />
+          <button type="button" class="btn-primary" id="btn-upload-mp3">Upload Local MP3s</button>
+          <span style="font-size:12px;color:var(--text-muted);">Plays offline inside the taskbar player.</span>
+        </div>
+        <div class="music-list" id="music-radio-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="os-window" id="win-chat">
+    <div class="win-header">
+      <div class="win-title">💬 Live Chat <span id="chat-status" class="ping-badge ping-wait">Connecting...</span></div>
+      <div class="win-controls">
+        <button type="button" class="win-ctrl win-min" data-win="win-chat" title="Minimize">—</button>
+        <button type="button" class="win-ctrl close win-close" data-win="win-chat" title="Close">×</button>
+      </div>
+    </div>
+    <div class="win-body">
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="chat-name-input" placeholder="Your nickname..." maxlength="20" autocomplete="off" />
+        <button type="button" class="btn-secondary" id="btn-chat-name">Set Name</button>
+      </div>
+      <div class="chat-box" id="chat-messages"></div>
+      <form id="chat-form" style="display:flex;gap:8px;">
+        <input type="text" id="chat-input" placeholder="Type a message..." maxlength="300" autocomplete="off" />
+        <button type="submit" class="btn-primary">Send</button>
       </form>
-      <div class="gate-error" id="gate-error"></div>
     </div>
-  </div>
+  </section>
 
-  <div class="verify-shell" id="verify-shell">
-    <div class="verify-bar">
-      <span>Complete the step below to continue.</span>
-      <button type="button" class="btn-secondary" id="btn-verify-cancel">Back</button>
-    </div>
-    <iframe id="verify-frame"></iframe>
-  </div>
-
-  <!-- History Modal -->
-  <div class="modal-backdrop" id="history-modal">
-    <div class="modal">
-      <h2>Recent</h2>
-      <div class="history-list" id="history-list"></div>
-      <div class="modal-actions">
-        <button type="button" class="btn-danger" id="btn-wipe-all">Reset All</button>
-        <button type="button" class="btn-secondary" id="btn-history-close">Close</button>
+  <section class="os-window wide" id="win-games">
+    <div class="win-header">
+      <div class="win-title">🎮 Local Games Hub</div>
+      <div class="win-controls">
+        <button type="button" class="win-ctrl win-min" data-win="win-games" title="Minimize">—</button>
+        <button type="button" class="win-ctrl close win-close" data-win="win-games" title="Close">×</button>
       </div>
     </div>
-  </div>
+    <div class="win-body">
+      <p id="games-sub" style="font-size:12.5px;color:var(--text-muted);">Runs locally in your browser — zero lag, zero 429 rate limits.</p>
+      <div class="games-grid" id="games-menu">
+        <div class="game-card" data-game="snake"><div class="g-icon">🐍</div><h3>Neon Snake</h3><p>Arrow keys or WASD.</p></div>
+        <div class="game-card" data-game="2048"><div class="g-icon">🔢</div><h3>2048</h3><p>Merge tiles to reach 2048.</p></div>
+        <div class="game-card" data-game="flappy"><div class="g-icon">⚡</div><h3>Flappy Pulse</h3><p>Tap Space or Click.</p></div>
+        <div class="game-card" data-game="aim"><div class="g-icon">🎯</div><h3>Aim Trainer</h3><p>30-second target challenge.</p></div>
+      </div>
+      <div class="game-stage" id="game-stage">
+        <div class="game-hud">
+          <span id="game-title">Game</span>
+          <span>Score: <strong id="game-score">0</strong> &nbsp;|&nbsp; Best: <strong id="game-best">0</strong></span>
+        </div>
+        <div id="game-canvas-wrap"></div>
+        <div class="modal-actions" style="width:100%;justify-content:space-between;">
+          <button type="button" class="btn-secondary" id="btn-game-back">← All Games</button>
+          <button type="button" class="btn-primary" id="btn-game-restart">Restart</button>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <!-- Unified Settings Modal -->
-  <div class="modal-backdrop" id="node-modal">
-    <div class="modal">
-      <h2>Settings</h2>
+  <section class="os-window" id="win-mirrors">
+    <div class="win-header">
+      <div class="win-title">🔗 Backup Links &amp; Timer Sync</div>
+      <div class="win-controls">
+        <button type="button" class="win-ctrl win-min" data-win="win-mirrors" title="Minimize">—</button>
+        <button type="button" class="win-ctrl close win-close" data-win="win-mirrors" title="Close">×</button>
+      </div>
+    </div>
+    <div class="win-body">
+      <p style="font-size:12.5px;color:var(--text-muted);">Clicking <strong>Open</strong> carries your remaining timer over to the other website automatically.</p>
+      <div class="mirrors-list" id="mirrors-list"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="btn-copy-sync">Copy Sync Link</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="os-window" id="win-settings">
+    <div class="win-header">
+      <div class="win-title">⚙️ Settings</div>
+      <div class="win-controls">
+        <button type="button" class="win-ctrl win-min" data-win="win-settings" title="Minimize">—</button>
+        <button type="button" class="win-ctrl close win-close" data-win="win-settings" title="Close">×</button>
+      </div>
+    </div>
+    <div class="win-body">
       <div class="settings-tabs">
         <button type="button" class="settings-tab active" data-tab="connection">Connection</button>
         <button type="button" class="settings-tab" data-tab="stealth">Stealth &amp; Panic</button>
-        <button type="button" class="settings-tab" data-tab="appearance">Themes &amp; Photo</button>
+        <button type="button" class="settings-tab" data-tab="appearance">Themes &amp; CSS</button>
       </div>
 
-      <!-- Connection Tab -->
       <div class="settings-pane active" id="tab-connection">
         <div>
           <label for="node-preset">Active Server</label>
@@ -1319,6 +1160,16 @@
         <div>
           <label for="node-input">WebSocket Address</label>
           <input type="text" id="node-input" placeholder="wss://..." autocomplete="off" />
+        </div>
+        <div>
+          <label for="ua-preset">Custom User-Agent</label>
+          <select id="ua-preset">
+            <option value="default">Default (Browser)</option>
+            <option value="windows">Desktop Windows 11 (Chrome)</option>
+            <option value="macos">Desktop macOS (Safari)</option>
+            <option value="iphone">Mobile iPhone (Safari)</option>
+            <option value="android">Mobile Android (Chrome)</option>
+          </select>
         </div>
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -1336,7 +1187,6 @@
         </div>
       </div>
 
-      <!-- Stealth Tab -->
       <div class="settings-pane" id="tab-stealth">
         <div>
           <label for="cloak-preset">Tab Cloak Preset</label>
@@ -1372,21 +1222,39 @@
         </div>
       </div>
 
-      <!-- Appearance & Photo Theme Tab -->
       <div class="settings-pane" id="tab-appearance">
-        <div>
-          <label for="theme-preset">Preset Color Theme</label>
-          <select id="theme-preset">
-            <option value="midnight">Midnight Blue</option>
-            <option value="amoled">AMOLED Black</option>
-            <option value="purple">Neon Purple</option>
-            <option value="forest">Forest Green</option>
-          </select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label for="theme-preset">Color Theme</label>
+            <select id="theme-preset">
+              <option value="midnight">Midnight Blue</option>
+              <option value="amoled">AMOLED Black</option>
+              <option value="purple">Neon Purple</option>
+              <option value="forest">Forest Green</option>
+            </select>
+          </div>
+          <div>
+            <label for="cursor-preset">Cursor Pack</label>
+            <select id="cursor-preset">
+              <option value="default">Default</option>
+              <option value="neon">Neon Cyan</option>
+              <option value="retro">Retro Pixel</option>
+              <option value="crosshair">Crosshair</option>
+              <option value="dot">Glow Dot</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="wallpaper-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label for="blur-range" style="margin:0;">Glassmorphism Blur</label>
+            <span id="blur-val" style="font-size:12px;color:var(--accent-soft);">16px</span>
+          </div>
+          <input type="range" id="blur-range" min="0" max="30" value="16" style="width:100%;accent-color:var(--accent);" />
         </div>
 
         <div class="wallpaper-box">
           <label style="margin:0;">Custom Photo Wallpaper + Auto Colors</label>
-          <p style="font-size:12px;">Pick any image — it sets your Desktop wallpaper and automatically extracts matching accent colors.</p>
           <div class="wallpaper-actions">
             <input type="file" id="wallpaper-file" accept="image/*" style="display:none;" />
             <button type="button" class="btn-primary" id="btn-upload-wallpaper">Upload Photo</button>
@@ -1395,10 +1263,15 @@
           </div>
         </div>
 
+        <div>
+          <label for="custom-css-input">Custom CSS</label>
+          <textarea id="custom-css-input" rows="3" placeholder="/* e.g. .brand h1 { letter-spacing: 2px; } */"></textarea>
+        </div>
+
         <div class="toggle-row">
           <div>
             <strong>Reset Desktop Icons</strong>
-            <small>Restores the 8 default shortcut icons.</small>
+            <small>Restores the default shortcut icons.</small>
           </div>
           <button type="button" class="btn-secondary" id="btn-reset-tiles">Reset Icons</button>
         </div>
@@ -1407,24 +1280,97 @@
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="btn-node-rotate">Rotate IP</button>
         <button type="button" class="btn-secondary" id="btn-node-reset">Reset Node</button>
-        <button type="button" class="btn-secondary" id="btn-node-cancel">Cancel</button>
         <button type="button" class="btn-primary" id="btn-node-save">Save &amp; Apply</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="taskbar">
+    <div class="tb-left">
+      <button type="button" class="start-btn" id="btn-start">⊞ Start</button>
+      <button type="button" class="tb-app" id="tb-desktop" title="Show Desktop">🖥️</button>
+      <button type="button" class="tb-app" id="btn-music" title="Music Player">🎵</button>
+      <button type="button" class="tb-app" id="btn-chat" title="Live Chat">💬</button>
+      <button type="button" class="tb-app" id="btn-games" title="Local Games">🎮</button>
+      <button type="button" class="tb-app" id="btn-mirrors" title="Backup Links &amp; Sync">🔗</button>
+      <button type="button" class="tb-app" id="btn-node" title="Settings">⚙️</button>
+    </div>
+
+    <div class="tb-center" id="taskbar-windows"></div>
+
+    <div class="tb-right">
+      <div class="tb-music-mini" id="tb-music-mini" title="Click title to open Music">
+        <button type="button" class="tb-m-btn" id="tb-m-prev">⏮</button>
+        <button type="button" class="tb-m-btn" id="tb-m-play">▶</button>
+        <button type="button" class="tb-m-btn" id="tb-m-next">⏭</button>
+        <span class="tb-m-title" id="tb-m-title">Music</span>
+      </div>
+      <span class="timer-pill" id="pass-timer" title="Time Remaining">--:--:--</span>
+      <button type="button" class="nav-btn" id="btn-stack-time" title="Add +24 Hours" style="height:28px;padding:0 8px;font-size:11.5px;">+24h</button>
+      <span class="status-pill" id="status-pill">Ready</span>
+      <div class="tb-clock">
+        <div class="c-time" id="clock-time">12:00 PM</div>
+        <div class="c-date" id="clock-date">12/13/2026</div>
+      </div>
+    </div>
+  </footer>
+
+  <div class="start-menu" id="start-menu">
+    <h3>Apps</h3>
+    <div class="start-grid">
+      <button type="button" class="start-tile" id="sm-newtab"><span>🌐</span>New Tab</button>
+      <button type="button" class="start-tile" id="sm-music"><span>🎵</span>Music</button>
+      <button type="button" class="start-tile" id="sm-chat"><span>💬</span>Chat</button>
+      <button type="button" class="start-tile" id="sm-games"><span>🎮</span>Games</button>
+      <button type="button" class="start-tile" id="sm-links"><span>🔗</span>Sync Links</button>
+      <button type="button" class="start-tile" id="sm-settings"><span>⚙️</span>Settings</button>
+      <button type="button" class="start-tile" id="sm-history"><span>🕒</span>History</button>
+      <button type="button" class="start-tile" id="sm-popout"><span>🪟</span>Popout</button>
+    </div>
+    <div class="start-footer">
+      <button type="button" class="btn-secondary" id="sm-rotate" style="padding:6px 10px;font-size:12px;">Rotate IP</button>
+      <button type="button" class="btn-danger" id="sm-panic" style="padding:6px 12px;font-size:12px;">Panic Exit</button>
+    </div>
+  </div>
+
+  <div class="access-gate" id="access-gate">
+    <div class="gate-card">
+      <h1>Session Check</h1>
+      <p>Complete a quick check to continue to your notes.</p>
+      <button type="button" class="gate-btn-big" id="btn-get-key">Continue</button>
+      <div class="gate-divider">or</div>
+      <form class="gate-input-row" id="gate-form">
+        <input type="text" id="gate-code-input" placeholder="Code..." autocomplete="off" />
+        <button type="submit" class="btn-primary">Submit</button>
+      </form>
+      <div class="gate-error" id="gate-error"></div>
+    </div>
+  </div>
+
+  <div class="verify-shell" id="verify-shell">
+    <div class="verify-bar">
+      <span>Complete the step below to continue.</span>
+      <button type="button" class="btn-secondary" id="btn-verify-cancel">Back</button>
+    </div>
+    <iframe id="verify-frame"></iframe>
+  </div>
+
+  <div class="modal-backdrop" id="history-modal">
+    <div class="modal">
+      <h2>Recent</h2>
+      <div class="history-list" id="history-list"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-danger" id="btn-wipe-all">Reset All</button>
+        <button type="button" class="btn-secondary" id="btn-history-close">Close</button>
       </div>
     </div>
   </div>
 
-  <!-- Add Bookmark Modal -->
   <div class="modal-backdrop" id="bm-modal">
     <div class="modal">
       <h2>Save Bookmark</h2>
-      <div>
-        <label for="bm-name">Title</label>
-        <input type="text" id="bm-name" placeholder="e.g. Math Notes" autocomplete="off" />
-      </div>
-      <div>
-        <label for="bm-url">Reference</label>
-        <input type="text" id="bm-url" placeholder="https://..." autocomplete="off" />
-      </div>
+      <div><label for="bm-name">Title</label><input type="text" id="bm-name" placeholder="e.g. Math Notes" autocomplete="off" /></div>
+      <div><label for="bm-url">Reference</label><input type="text" id="bm-url" placeholder="https://..." autocomplete="off" /></div>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="btn-bm-cancel">Cancel</button>
         <button type="button" class="btn-primary" id="btn-bm-save">Save</button>
@@ -1432,22 +1378,12 @@
     </div>
   </div>
 
-  <!-- Add Desktop Icon Modal -->
   <div class="modal-backdrop" id="tile-modal">
     <div class="modal">
       <h2>Add Desktop Icon</h2>
-      <div>
-        <label for="tile-icon">Icon / Emoji</label>
-        <input type="text" id="tile-icon" placeholder="e.g. 🎮 or ★" maxlength="4" autocomplete="off" />
-      </div>
-      <div>
-        <label for="tile-name">Name</label>
-        <input type="text" id="tile-name" placeholder="e.g. Coolmath" autocomplete="off" />
-      </div>
-      <div>
-        <label for="tile-url">URL</label>
-        <input type="text" id="tile-url" placeholder="https://..." autocomplete="off" />
-      </div>
+      <div><label for="tile-icon">Icon / Emoji</label><input type="text" id="tile-icon" placeholder="e.g. 🎮 or ★" maxlength="4" autocomplete="off" /></div>
+      <div><label for="tile-name">Name</label><input type="text" id="tile-name" placeholder="e.g. Coolmath" autocomplete="off" /></div>
+      <div><label for="tile-url">URL</label><input type="text" id="tile-url" placeholder="https://..." autocomplete="off" /></div>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="btn-tile-cancel">Cancel</button>
         <button type="button" class="btn-primary" id="btn-tile-save">Add Icon</button>
@@ -1455,65 +1391,7 @@
     </div>
   </div>
 
-  <!-- Backup Links & Cross-Site Timer Sync Modal -->
-  <div class="modal-backdrop" id="mirrors-modal">
-    <div class="modal">
-      <h2>Backup Links &amp; Cross-Site Timer Sync</h2>
-      <p>Clicking <strong>Open</strong> automatically carries your remaining timer over to the other website — no need to redo the link.</p>
-      <div class="mirrors-list" id="mirrors-list"></div>
-      <div class="modal-actions">
-        <button type="button" class="btn-primary" id="btn-copy-sync">Copy Sync Link</button>
-        <button type="button" class="btn-secondary" id="btn-mirrors-close">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Built-In HTML5 Games Hub Modal -->
-  <div class="modal-backdrop" id="games-modal">
-    <div class="modal modal-wide">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h2>Local Games Hub</h2>
-        <button type="button" class="btn-secondary" id="btn-games-close">Close</button>
-      </div>
-      <p id="games-sub">Runs locally in your browser — zero lag, zero 429 rate limits.</p>
-
-      <div class="games-grid" id="games-menu">
-        <div class="game-card" data-game="snake">
-          <div class="g-icon">🐍</div>
-          <h3>Neon Snake</h3>
-          <p>Classic arcade snake. Arrow keys or WASD.</p>
-        </div>
-        <div class="game-card" data-game="2048">
-          <div class="g-icon">🔢</div>
-          <h3>2048</h3>
-          <p>Merge matching tiles to reach 2048. Arrow keys.</p>
-        </div>
-        <div class="game-card" data-game="flappy">
-          <div class="g-icon">⚡</div>
-          <h3>Flappy Pulse</h3>
-          <p>Tap Space or Click to dodge the neon pillars.</p>
-        </div>
-        <div class="game-card" data-game="aim">
-          <div class="g-icon">🎯</div>
-          <h3>Aim Trainer</h3>
-          <p>30-second target click challenge. Test your speed.</p>
-        </div>
-      </div>
-
-      <div class="game-stage" id="game-stage">
-        <div class="game-hud">
-          <span id="game-title">Game</span>
-          <span>Score: <strong id="game-score">0</strong> &nbsp;|&nbsp; Best: <strong id="game-best">0</strong></span>
-        </div>
-        <div id="game-canvas-wrap"></div>
-        <div class="modal-actions" style="width:100%;justify-content:space-between;">
-          <button type="button" class="btn-secondary" id="btn-game-back">← All Games</button>
-          <button type="button" class="btn-primary" id="btn-game-restart">Restart</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
+  <audio id="global-audio" crossorigin="anonymous"></audio>
   <div class="toast" id="toast"></div>
 
   <script type="module" src="/index.js"></script>
