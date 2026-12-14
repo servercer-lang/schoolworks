@@ -1,39 +1,92 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="midnight">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Classroom Notes</title>
-  <link rel="icon" href="https://ssl.gstatic.com/classroom/favicon.png" />
+  <link id="site-favicon" rel="icon" href="https://ssl.gstatic.com/classroom/favicon.png" />
 
   <script src="/core/runtime.js"></script>
   <script src="/ctl/controller.api.js"></script>
   <script src="/util/helpers.js"></script>
 
   <style>
-    :root {
+    :root,
+    [data-theme="midnight"] {
       --bg-deep: #060b19;
-      --bg-panel: rgba(15, 23, 42, 0.84);
+      --bg-radial: #0f1f44;
+      --bg-panel: rgba(15, 23, 42, 0.86);
       --bg-tab: rgba(30, 41, 59, 0.55);
       --bg-tab-active: rgba(59, 130, 246, 0.24);
       --border-glass: rgba(96, 165, 250, 0.22);
       --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: #60a5fa;
       --accent-glow: rgba(59, 130, 246, 0.45);
       --danger: #ef4444;
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
     }
 
+    [data-theme="amoled"] {
+      --bg-deep: #000000;
+      --bg-radial: #0b0f17;
+      --bg-panel: rgba(10, 10, 14, 0.94);
+      --bg-tab: rgba(24, 24, 30, 0.75);
+      --bg-tab-active: rgba(255, 255, 255, 0.14);
+      --border-glass: rgba(255, 255, 255, 0.16);
+      --accent: #e2e8f0;
+      --accent-hover: #cbd5e1;
+      --accent-soft: #ffffff;
+      --accent-glow: rgba(255, 255, 255, 0.25);
+      --danger: #ef4444;
+      --text-main: #ffffff;
+      --text-muted: #a1a1aa;
+    }
+
+    [data-theme="purple"] {
+      --bg-deep: #090516;
+      --bg-radial: #231147;
+      --bg-panel: rgba(20, 12, 42, 0.86);
+      --bg-tab: rgba(46, 26, 86, 0.52);
+      --bg-tab-active: rgba(168, 85, 247, 0.28);
+      --border-glass: rgba(192, 132, 252, 0.26);
+      --accent: #a855f7;
+      --accent-hover: #9333ea;
+      --accent-soft: #c084fc;
+      --accent-glow: rgba(168, 85, 247, 0.48);
+      --danger: #f43f5e;
+      --text-main: #faf5ff;
+      --text-muted: #c4b5fd;
+    }
+
+    [data-theme="forest"] {
+      --bg-deep: #04120c;
+      --bg-radial: #0c3323;
+      --bg-panel: rgba(8, 28, 20, 0.88);
+      --bg-tab: rgba(18, 52, 38, 0.58);
+      --bg-tab-active: rgba(16, 185, 129, 0.24);
+      --border-glass: rgba(52, 211, 153, 0.24);
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-soft: #34d399;
+      --accent-glow: rgba(16, 185, 129, 0.45);
+      --danger: #ef4444;
+      --text-main: #ecfdf5;
+      --text-muted: #86efac;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at 20% 20%, #0f1f44 0%, var(--bg-deep) 60%);
+      background: radial-gradient(circle at 20% 20%, var(--bg-radial) 0%, var(--bg-deep) 60%);
       color: var(--text-main);
       height: 100vh;
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      transition: background 0.25s ease;
     }
 
     .tab-bar {
@@ -41,7 +94,7 @@
       align-items: center;
       gap: 6px;
       padding: 8px 12px 0;
-      background: rgba(6, 11, 25, 0.94);
+      background: rgba(4, 7, 16, 0.94);
       border-bottom: 1px solid var(--border-glass);
       overflow-x: auto;
       scrollbar-width: none;
@@ -71,7 +124,7 @@
     }
 
     .tab:hover {
-      background: rgba(30, 41, 59, 0.85);
+      background: rgba(255, 255, 255, 0.1);
       color: var(--text-main);
     }
 
@@ -79,7 +132,12 @@
       background: var(--bg-tab-active);
       border-color: var(--border-glass);
       color: var(--text-main);
-      box-shadow: 0 -2px 14px rgba(59, 130, 246, 0.18);
+      box-shadow: 0 -2px 14px var(--accent-glow);
+    }
+
+    .tab.sleeping {
+      opacity: 0.65;
+      font-style: italic;
     }
 
     .tab-title {
@@ -110,7 +168,7 @@
     }
 
     .new-tab-btn {
-      background: rgba(30, 41, 59, 0.65);
+      background: var(--bg-tab);
       border: 1px solid var(--border-glass);
       color: var(--text-main);
       width: 30px;
@@ -128,42 +186,55 @@
 
     .new-tab-btn:hover {
       background: var(--accent);
+      color: #060b19;
       box-shadow: 0 0 12px var(--accent-glow);
     }
 
     .topbar {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 8px 14px;
+      gap: 6px;
+      padding: 8px 12px;
       background: var(--bg-panel);
       backdrop-filter: blur(16px);
-      border-bottom: 1px solid rgba(96, 165, 250, 0.12);
+      border-bottom: 1px solid var(--border-glass);
       z-index: 20;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
 
+    .topbar::-webkit-scrollbar { display: none; }
+
     .nav-btn {
-      background: rgba(30, 41, 59, 0.75);
+      background: var(--bg-tab);
       border: 1px solid var(--border-glass);
       color: var(--text-main);
-      height: 36px;
-      min-width: 36px;
-      padding: 0 10px;
+      height: 34px;
+      min-width: 34px;
+      padding: 0 9px;
       border-radius: 10px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       transition: all 0.2s ease;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .nav-btn:hover {
       background: var(--accent);
+      color: #060b19;
       box-shadow: 0 0 14px var(--accent-glow);
       transform: translateY(-1px);
+    }
+
+    [data-theme="midnight"] .nav-btn:hover,
+    [data-theme="purple"] .nav-btn:hover,
+    [data-theme="forest"] .nav-btn:hover {
+      color: #ffffff;
     }
 
     .nav-btn.starred {
@@ -173,39 +244,41 @@
 
     .url-form {
       flex: 1;
+      min-width: 160px;
       display: flex;
     }
 
     .url-input {
       width: 100%;
-      height: 36px;
+      height: 34px;
       padding: 0 14px;
       border-radius: 10px;
       border: 1px solid var(--border-glass);
       background: rgba(2, 6, 23, 0.78);
       color: var(--text-main);
-      font-size: 14px;
+      font-size: 13.5px;
       outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
     .url-input:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+      box-shadow: 0 0 0 3px var(--accent-glow);
     }
 
     .status-pill {
-      font-size: 12px;
-      color: #60a5fa;
-      background: rgba(59, 130, 246, 0.14);
-      border: 1px solid rgba(59, 130, 246, 0.3);
+      font-size: 11.5px;
+      color: var(--accent-soft);
+      background: var(--bg-tab-active);
+      border: 1px solid var(--border-glass);
       padding: 4px 10px;
       border-radius: 999px;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .timer-pill {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       color: #34d399;
@@ -214,6 +287,7 @@
       padding: 4px 10px;
       border-radius: 999px;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .timer-pill.expiring {
@@ -227,7 +301,7 @@
       align-items: center;
       gap: 6px;
       padding: 6px 14px;
-      background: rgba(10, 17, 34, 0.88);
+      background: rgba(6, 10, 22, 0.88);
       border-bottom: 1px solid var(--border-glass);
       overflow-x: auto;
       scrollbar-width: none;
@@ -242,8 +316,8 @@
       gap: 6px;
       padding: 4px 10px;
       border-radius: 8px;
-      background: rgba(30, 41, 59, 0.55);
-      border: 1px solid rgba(96, 165, 250, 0.16);
+      background: var(--bg-tab);
+      border: 1px solid var(--border-glass);
       color: var(--text-main);
       font-size: 12px;
       font-weight: 500;
@@ -253,7 +327,7 @@
     }
 
     .bm-item:hover {
-      background: rgba(59, 130, 246, 0.22);
+      background: var(--bg-tab-active);
       border-color: var(--accent);
     }
 
@@ -275,8 +349,8 @@
 
     .bm-add {
       background: transparent;
-      border: 1px dashed rgba(96, 165, 250, 0.35);
-      color: #93c5fd;
+      border: 1px dashed var(--border-glass);
+      color: var(--accent-soft);
       padding: 4px 9px;
       border-radius: 8px;
       font-size: 12px;
@@ -287,7 +361,7 @@
     }
 
     .bm-add:hover {
-      background: rgba(59, 130, 246, 0.18);
+      background: var(--bg-tab-active);
       border-color: var(--accent);
     }
 
@@ -306,9 +380,10 @@
       align-items: center;
       justify-content: center;
       padding: 24px;
-      gap: 28px;
+      gap: 24px;
       animation: fadeIn 0.3s ease;
       z-index: 5;
+      overflow-y: auto;
     }
 
     .home-view.hidden { display: none; }
@@ -316,23 +391,23 @@
     .brand { text-align: center; }
 
     .brand h1 {
-      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-size: clamp(2rem, 5vw, 3.1rem);
       font-weight: 800;
       letter-spacing: -0.03em;
-      background: linear-gradient(135deg, #ffffff 0%, #60a5fa 100%);
+      background: linear-gradient(135deg, #ffffff 0%, var(--accent-soft) 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
     .brand p {
       color: var(--text-muted);
-      margin-top: 8px;
-      font-size: 15px;
+      margin-top: 6px;
+      font-size: 14px;
     }
 
     .hero-search {
       width: 100%;
-      max-width: 620px;
+      max-width: 640px;
       display: flex;
       gap: 10px;
       padding: 8px;
@@ -348,7 +423,7 @@
       background: transparent;
       border: none;
       color: var(--text-main);
-      font-size: 16px;
+      font-size: 15px;
       padding: 10px 14px;
       outline: none;
     }
@@ -364,41 +439,80 @@
       transition: all 0.2s ease;
     }
 
+    [data-theme="amoled"] .hero-search button { color: #000; }
+
     .hero-search button:hover {
-      background: #2563eb;
+      background: var(--accent-hover);
       box-shadow: 0 0 20px var(--accent-glow);
     }
 
     .shortcuts {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 12px;
       width: 100%;
-      max-width: 620px;
+      max-width: 640px;
     }
 
     .card {
+      position: relative;
       background: var(--bg-panel);
       border: 1px solid var(--border-glass);
       border-radius: 14px;
-      padding: 16px;
+      padding: 14px 10px;
       text-align: center;
       cursor: pointer;
       transition: all 0.22s ease;
       backdrop-filter: blur(12px);
+      user-select: none;
     }
 
     .card:hover {
       transform: translateY(-4px);
       border-color: var(--accent);
-      box-shadow: 0 10px 25px rgba(59, 130, 246, 0.2);
+      box-shadow: 0 10px 25px var(--accent-glow);
+    }
+
+    .card .tile-icon {
+      font-size: 20px;
+      line-height: 1.2;
     }
 
     .card span {
       display: block;
       font-weight: 600;
-      font-size: 14px;
+      font-size: 13px;
       margin-top: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-del {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: none;
+      background: rgba(0, 0, 0, 0.45);
+      color: var(--text-muted);
+      font-size: 13px;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.15s, background 0.15s, color 0.15s;
+      display: grid;
+      place-items: center;
+    }
+
+    .card:hover .card-del { opacity: 1; }
+    .card-del:hover { background: var(--danger); color: #fff; }
+
+    .card.add-tile {
+      border-style: dashed;
+      background: transparent;
+      color: var(--accent-soft);
     }
 
     #frames-container {
@@ -423,14 +537,15 @@
     #error-box {
       color: #f87171;
       font-size: 13px;
-      max-width: 620px;
+      max-width: 640px;
       text-align: center;
+      min-height: 18px;
     }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.72);
+      background: rgba(2, 6, 23, 0.74);
       backdrop-filter: blur(8px);
       display: none;
       align-items: center;
@@ -443,8 +558,10 @@
 
     .modal {
       width: 100%;
-      max-width: 480px;
-      background: rgba(15, 23, 42, 0.96);
+      max-width: 520px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--bg-panel);
       border: 1px solid var(--border-glass);
       border-radius: 18px;
       padding: 22px;
@@ -454,6 +571,8 @@
       gap: 14px;
       animation: fadeIn 0.2s ease;
     }
+
+    .modal.modal-wide { max-width: 660px; }
 
     .modal h2 { font-size: 18px; font-weight: 700; }
 
@@ -466,12 +585,13 @@
     .modal label {
       font-size: 12px;
       font-weight: 600;
-      color: #93c5fd;
+      color: var(--accent-soft);
       display: block;
       margin-bottom: 6px;
     }
 
-    .modal input, .modal select {
+    .modal input[type="text"],
+    .modal select {
       width: 100%;
       height: 38px;
       padding: 0 12px;
@@ -483,20 +603,117 @@
       outline: none;
     }
 
-    .modal input:focus, .modal select:focus {
+    .modal input:focus,
+    .modal select:focus {
       border-color: var(--accent);
     }
+
+    .settings-tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border-glass);
+      padding-bottom: 10px;
+    }
+
+    .settings-tab {
+      flex: 1;
+      background: var(--bg-tab);
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .settings-tab.active {
+      background: var(--bg-tab-active);
+      border-color: var(--accent);
+      color: var(--text-main);
+    }
+
+    .settings-pane {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .settings-pane.active { display: flex; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-tab);
+      border: 1px solid var(--border-glass);
+    }
+
+    .toggle-row strong {
+      display: block;
+      font-size: 13px;
+    }
+
+    .toggle-row small {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .ping-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ping-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border-glass);
+      font-size: 12.5px;
+    }
+
+    .ping-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ping-fast { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .ping-slow { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .ping-down { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .ping-wait { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
 
     .modal-actions {
       display: flex;
       justify-content: flex-end;
-      gap: 10px;
+      gap: 8px;
       margin-top: 4px;
       flex-wrap: wrap;
     }
 
     .btn-secondary {
-      background: rgba(30, 41, 59, 0.8);
+      background: var(--bg-tab);
       border: 1px solid var(--border-glass);
       color: var(--text-main);
       padding: 8px 14px;
@@ -505,6 +722,8 @@
       font-weight: 600;
       cursor: pointer;
     }
+
+    .btn-secondary:hover { border-color: var(--accent); }
 
     .btn-primary {
       background: var(--accent);
@@ -517,7 +736,8 @@
       cursor: pointer;
     }
 
-    .btn-primary:hover { background: #2563eb; }
+    [data-theme="amoled"] .btn-primary { color: #000; }
+    .btn-primary:hover { background: var(--accent-hover); }
 
     .btn-danger {
       background: rgba(239, 68, 68, 0.16);
@@ -536,30 +756,32 @@
       color: #fff;
     }
 
-    .history-list {
+    .history-list,
+    .mirrors-list {
       max-height: 280px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       padding-right: 4px;
     }
 
-    .history-item {
+    .history-item,
+    .mirror-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 8px 12px;
+      padding: 9px 12px;
       border-radius: 10px;
-      background: rgba(30, 41, 59, 0.55);
-      border: 1px solid rgba(96, 165, 250, 0.14);
-      cursor: pointer;
+      background: var(--bg-tab);
+      border: 1px solid var(--border-glass);
       transition: background 0.15s, border-color 0.15s;
     }
 
+    .history-item { cursor: pointer; }
     .history-item:hover {
-      background: rgba(59, 130, 246, 0.2);
+      background: var(--bg-tab-active);
       border-color: var(--accent);
     }
 
@@ -587,14 +809,111 @@
 
     .history-time {
       font-size: 11px;
-      color: #93c5fd;
+      color: var(--accent-soft);
       white-space: nowrap;
     }
 
+    .mirror-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Games Hub */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .game-card {
+      background: var(--bg-tab);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .game-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: 0 10px 24px var(--accent-glow);
+    }
+
+    .game-card .g-icon { font-size: 24px; margin-bottom: 6px; }
+    .game-card h3 { font-size: 15px; font-weight: 700; }
+    .game-card p { font-size: 12px; margin-top: 4px; }
+
+    .game-stage {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .game-stage.active { display: flex; }
+
+    .game-hud {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--bg-tab);
+      border: 1px solid var(--border-glass);
+    }
+
+    #game-canvas-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 360px;
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #game-canvas-wrap canvas {
+      border-radius: 10px;
+      background: #020617;
+      max-width: 100%;
+    }
+
+    .g2048-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 72px);
+      grid-template-rows: repeat(4, 72px);
+      gap: 8px;
+      padding: 10px;
+      background: #0f172a;
+      border-radius: 12px;
+    }
+
+    .g2048-cell {
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      font-size: 20px;
+      font-weight: 800;
+      background: #1e293b;
+      color: #f8fafc;
+      transition: transform 0.1s ease;
+    }
+
+    /* Access Gate */
     .access-gate {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at 20% 20%, #0f1f44 0%, #040814 70%);
+      background: radial-gradient(circle at 20% 20%, var(--bg-radial) 0%, #040814 70%);
       z-index: 100;
       display: none;
       flex-direction: column;
@@ -608,7 +927,7 @@
     .gate-card {
       width: 100%;
       max-width: 440px;
-      background: rgba(15, 23, 42, 0.9);
+      background: var(--bg-panel);
       border: 1px solid var(--border-glass);
       border-radius: 20px;
       padding: 28px;
@@ -623,7 +942,7 @@
     .gate-card h1 {
       font-size: 24px;
       font-weight: 800;
-      background: linear-gradient(135deg, #ffffff 0%, #60a5fa 100%);
+      background: linear-gradient(135deg, #ffffff 0%, var(--accent-soft) 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -647,7 +966,7 @@
       content: "";
       flex: 1;
       height: 1px;
-      background: rgba(96, 165, 250, 0.2);
+      background: var(--border-glass);
     }
 
     .gate-input-row {
@@ -682,8 +1001,10 @@
       transition: all 0.2s ease;
     }
 
+    [data-theme="amoled"] .gate-btn-big { color: #000; }
+
     .gate-btn-big:hover {
-      background: #2563eb;
+      background: var(--accent-hover);
       box-shadow: 0 0 22px var(--accent-glow);
     }
 
@@ -709,10 +1030,10 @@
       align-items: center;
       justify-content: space-between;
       padding: 10px 16px;
-      background: rgba(15, 23, 42, 0.95);
+      background: var(--bg-panel);
       border-bottom: 1px solid var(--border-glass);
       font-size: 13px;
-      color: #93c5fd;
+      color: var(--accent-soft);
     }
 
     #verify-frame {
@@ -720,6 +1041,30 @@
       width: 100%;
       border: none;
       background: #fff;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg-panel);
+      border: 1px solid var(--accent);
+      color: var(--text-main);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
     }
 
     @keyframes fadeIn {
@@ -751,6 +1096,8 @@
 
     <button class="nav-btn" id="btn-star" title="Save">☆</button>
     <button class="nav-btn" id="btn-history" title="Recent">🕒</button>
+    <button class="nav-btn" id="btn-games" title="Built-In Games">🎮 Games</button>
+    <button class="nav-btn" id="btn-mirrors" title="Backup Links & Share">🔗 Links</button>
     <span class="timer-pill" id="pass-timer" title="Time Remaining">--:--:--</span>
     <button class="nav-btn" id="btn-stack-time" title="Add 24 Hours">+24h</button>
     <span class="status-pill" id="status-pill">Ready</span>
@@ -785,6 +1132,7 @@
     <div id="frames-container"></div>
   </div>
 
+  <!-- Access Gate -->
   <div class="access-gate" id="access-gate">
     <div class="gate-card">
       <h1>Session Check</h1>
@@ -807,6 +1155,7 @@
     <iframe id="verify-frame"></iframe>
   </div>
 
+  <!-- History Modal -->
   <div class="modal-backdrop" id="history-modal">
     <div class="modal">
       <h2>Recent</h2>
@@ -818,27 +1167,108 @@
     </div>
   </div>
 
+  <!-- Unified Settings Modal -->
   <div class="modal-backdrop" id="node-modal">
     <div class="modal">
-      <h2>Connection Settings</h2>
-      <p>Switch to another server if a site shows 429 rate-limited errors.</p>
-      <div>
-        <label for="node-preset">Server</label>
-        <select id="node-preset"></select>
+      <h2>Settings</h2>
+      <div class="settings-tabs">
+        <button type="button" class="settings-tab active" data-tab="connection">Connection</button>
+        <button type="button" class="settings-tab" data-tab="stealth">Stealth &amp; Panic</button>
+        <button type="button" class="settings-tab" data-tab="appearance">Appearance</button>
       </div>
-      <div>
-        <label for="node-input">Address</label>
-        <input type="text" id="node-input" placeholder="wss://..." autocomplete="off" />
+
+      <!-- Connection Tab -->
+      <div class="settings-pane active" id="tab-connection">
+        <div>
+          <label for="node-preset">Active Server</label>
+          <select id="node-preset"></select>
+        </div>
+        <div>
+          <label for="node-input">WebSocket Address</label>
+          <input type="text" id="node-input" placeholder="wss://..." autocomplete="off" />
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <label style="margin:0;">Live Server Status</label>
+            <button type="button" class="btn-secondary" id="btn-ping-refresh" style="padding:4px 10px;font-size:11.5px;">Refresh Ping</button>
+          </div>
+          <div class="ping-list" id="node-ping-list"></div>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <strong>Auto Tab-Sleeping (5 min)</strong>
+            <small>Unloads inactive background tabs to keep RAM low.</small>
+          </div>
+          <input type="checkbox" id="auto-sleep-toggle" />
+        </div>
       </div>
+
+      <!-- Stealth Tab -->
+      <div class="settings-pane" id="tab-stealth">
+        <div>
+          <label for="cloak-preset">Tab Cloak Preset</label>
+          <select id="cloak-preset">
+            <option value="classroom">Google Classroom (Default)</option>
+            <option value="docs">Google Docs</option>
+            <option value="canvas">Canvas Dashboard</option>
+            <option value="drive">Google Drive</option>
+            <option value="khan">Khan Academy</option>
+            <option value="gmail">Inbox - Gmail</option>
+          </select>
+        </div>
+        <div>
+          <label for="panic-key">Panic Key (Boss Key)</label>
+          <select id="panic-key">
+            <option value="dbl-Escape">Double-Tap Esc</option>
+            <option value="`">Backtick (`)</option>
+            <option value="\">Backslash (\)</option>
+            <option value="F9">F9 Key</option>
+            <option value="off">Disabled</option>
+          </select>
+        </div>
+        <div>
+          <label for="panic-url">Panic Redirect URL</label>
+          <input type="text" id="panic-url" placeholder="https://classroom.google.com" autocomplete="off" />
+        </div>
+        <div class="toggle-row">
+          <div>
+            <strong>Auto-Popout (about:blank)</strong>
+            <small>Automatically launches inside a cloaked window on load.</small>
+          </div>
+          <input type="checkbox" id="auto-popout-toggle" />
+        </div>
+      </div>
+
+      <!-- Appearance Tab -->
+      <div class="settings-pane" id="tab-appearance">
+        <div>
+          <label for="theme-preset">Color Theme</label>
+          <select id="theme-preset">
+            <option value="midnight">Midnight Blue</option>
+            <option value="amoled">AMOLED Black</option>
+            <option value="purple">Neon Purple</option>
+            <option value="forest">Forest Green</option>
+          </select>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <strong>Reset Home Shortcuts</strong>
+            <small>Restores the 8 default home grid tiles.</small>
+          </div>
+          <button type="button" class="btn-secondary" id="btn-reset-tiles">Reset Grid</button>
+        </div>
+      </div>
+
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="btn-node-rotate">Rotate IP</button>
-        <button type="button" class="btn-secondary" id="btn-node-reset">Reset</button>
+        <button type="button" class="btn-secondary" id="btn-node-reset">Reset Node</button>
         <button type="button" class="btn-secondary" id="btn-node-cancel">Cancel</button>
-        <button type="button" class="btn-primary" id="btn-node-save">Save</button>
+        <button type="button" class="btn-primary" id="btn-node-save">Save &amp; Apply</button>
       </div>
     </div>
   </div>
 
+  <!-- Add Bookmark Modal -->
   <div class="modal-backdrop" id="bm-modal">
     <div class="modal">
       <h2>Save Item</h2>
@@ -856,6 +1286,90 @@
       </div>
     </div>
   </div>
+
+  <!-- Add Home Tile Modal -->
+  <div class="modal-backdrop" id="tile-modal">
+    <div class="modal">
+      <h2>Add Shortcut Tile</h2>
+      <div>
+        <label for="tile-icon">Icon / Emoji</label>
+        <input type="text" id="tile-icon" placeholder="e.g. 🎮 or ★" maxlength="4" autocomplete="off" />
+      </div>
+      <div>
+        <label for="tile-name">Name</label>
+        <input type="text" id="tile-name" placeholder="e.g. Coolmath" autocomplete="off" />
+      </div>
+      <div>
+        <label for="tile-url">URL</label>
+        <input type="text" id="tile-url" placeholder="https://..." autocomplete="off" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btn-tile-cancel">Cancel</button>
+        <button type="button" class="btn-primary" id="btn-tile-save">Add Tile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup Links & Share Modal -->
+  <div class="modal-backdrop" id="mirrors-modal">
+    <div class="modal">
+      <h2>Backup Links &amp; Share</h2>
+      <p>Bookmark these backup domains in case the main URL gets blocked.</p>
+      <div class="mirrors-list" id="mirrors-list"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="btn-copy-share">Copy Share Link</button>
+        <button type="button" class="btn-secondary" id="btn-mirrors-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Built-In HTML5 Games Hub Modal -->
+  <div class="modal-backdrop" id="games-modal">
+    <div class="modal modal-wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2>Local Games Hub</h2>
+        <button type="button" class="btn-secondary" id="btn-games-close">Close</button>
+      </div>
+      <p id="games-sub">Runs locally in your browser — zero lag, zero 429 rate limits.</p>
+
+      <div class="games-grid" id="games-menu">
+        <div class="game-card" data-game="snake">
+          <div class="g-icon">🐍</div>
+          <h3>Neon Snake</h3>
+          <p>Classic arcade snake. Arrow keys or WASD.</p>
+        </div>
+        <div class="game-card" data-game="2048">
+          <div class="g-icon">🔢</div>
+          <h3>2048</h3>
+          <p>Merge matching tiles to reach 2048. Arrow keys.</p>
+        </div>
+        <div class="game-card" data-game="flappy">
+          <div class="g-icon">⚡</div>
+          <h3>Flappy Pulse</h3>
+          <p>Tap Space or Click to dodge the neon pillars.</p>
+        </div>
+        <div class="game-card" data-game="aim">
+          <div class="g-icon">🎯</div>
+          <h3>Aim Trainer</h3>
+          <p>30-second target click challenge. Test your speed.</p>
+        </div>
+      </div>
+
+      <div class="game-stage" id="game-stage">
+        <div class="game-hud">
+          <span id="game-title">Game</span>
+          <span>Score: <strong id="game-score">0</strong> &nbsp;|&nbsp; Best: <strong id="game-best">0</strong></span>
+        </div>
+        <div id="game-canvas-wrap"></div>
+        <div class="modal-actions" style="width:100%;justify-content:space-between;">
+          <button type="button" class="btn-secondary" id="btn-game-back">← All Games</button>
+          <button type="button" class="btn-primary" id="btn-game-restart">Restart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
 
   <script type="module" src="/index.js"></script>
 </body>

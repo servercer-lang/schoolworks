@@ -18,8 +18,33 @@ const NODE_PRESETS = [
   { id: "server2", name: "Server 2 (Koyeb)", url: "wss://forthcoming-juliana-maxlimits-374ed9a6.cloud.mistral.run/sync/" },
   { id: "server3", name: "Server 3 (Render)", url: "wss://node3213.onrender.com/sync/" },
 ];
+
+const BACKUP_MIRRORS = [
+  { name: "Main Server (Render)", url: "https://bio-notes-copy.onrender.com/" },
+  { name: "Backup 1 (Koyeb)", url: "https://forthcoming-juliana-maxlimits-374ed9a6.cloud.mistral.run/" },
+  { name: "Backup 2 (Render)", url: "https://node3213.onrender.com/" },
+];
+
+const CLOAK_PRESETS = {
+  classroom: { title: "Classroom Notes", icon: "https://ssl.gstatic.com/classroom/favicon.png" },
+  docs: { title: "Untitled document - Google Docs", icon: "https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico" },
+  canvas: { title: "Dashboard", icon: "https://du11hjcvx0uqb.cloudfront.net/dist/images/favicon-e10d657a73.ico" },
+  drive: { title: "My Drive - Google Drive", icon: "https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png" },
+  khan: { title: "Dashboard | Khan Academy", icon: "https://www.khanacademy.org/favicon.ico" },
+  gmail: { title: "Inbox (3) - Gmail", icon: "https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico" },
+};
 // =========================================================
 
+// Storage keys
+const NODE_KEY = "study_portal_node_url";
+const BM_KEY = "study_portal_bookmarks";
+const TILES_KEY = "study_portal_tiles";
+const SESSION_KEY = "study_portal_session";
+const HISTORY_KEY = "study_portal_history";
+const PASS_KEY = "study_portal_pass_exp";
+const PREFS_KEY = "study_portal_prefs";
+
+// DOM references
 const tabBar = document.getElementById("tab-bar");
 const newTabBtn = document.getElementById("btn-new-tab");
 const framesContainer = document.getElementById("frames-container");
@@ -33,41 +58,57 @@ const errorBox = document.getElementById("error-box");
 const bookmarksBar = document.getElementById("bookmarks-bar");
 const shortcutsGrid = document.getElementById("shortcuts-grid");
 const starBtn = document.getElementById("btn-star");
+const toastEl = document.getElementById("toast");
 
-// History modal
+// Modals
 const historyModal = document.getElementById("history-modal");
 const historyList = document.getElementById("history-list");
-
-// Access gate
 const accessGate = document.getElementById("access-gate");
 const gateError = document.getElementById("gate-error");
 const gateCodeInput = document.getElementById("gate-code-input");
 const verifyShell = document.getElementById("verify-shell");
 const verifyFrameEl = document.getElementById("verify-frame");
-
-// Node modal
 const nodeModal = document.getElementById("node-modal");
 const nodePreset = document.getElementById("node-preset");
 const nodeInput = document.getElementById("node-input");
-
-// Bookmark modal
+const nodePingList = document.getElementById("node-ping-list");
+const cloakPreset = document.getElementById("cloak-preset");
+const panicKeySelect = document.getElementById("panic-key");
+const panicUrlInput = document.getElementById("panic-url");
+const autoPopoutToggle = document.getElementById("auto-popout-toggle");
+const autoSleepToggle = document.getElementById("auto-sleep-toggle");
+const themePreset = document.getElementById("theme-preset");
 const bmModal = document.getElementById("bm-modal");
 const bmNameInput = document.getElementById("bm-name");
 const bmUrlInput = document.getElementById("bm-url");
+const tileModal = document.getElementById("tile-modal");
+const tileIconInput = document.getElementById("tile-icon");
+const tileNameInput = document.getElementById("tile-name");
+const tileUrlInput = document.getElementById("tile-url");
+const mirrorsModal = document.getElementById("mirrors-modal");
+const mirrorsList = document.getElementById("mirrors-list");
+const gamesModal = document.getElementById("games-modal");
+const gamesMenu = document.getElementById("games-menu");
+const gameStage = document.getElementById("game-stage");
+const gameTitleEl = document.getElementById("game-title");
+const gameScoreEl = document.getElementById("game-score");
+const gameBestEl = document.getElementById("game-best");
+const gameCanvasWrap = document.getElementById("game-canvas-wrap");
 
-const NODE_KEY = "study_portal_node_url";
-const BM_KEY = "study_portal_bookmarks";
-const SESSION_KEY = "study_portal_session";
-const HISTORY_KEY = "study_portal_history";
-const PASS_KEY = "study_portal_pass_exp";
-const activeNodeUrl = localStorage.getItem(NODE_KEY) || DEFAULT_NODE;
+let activeNodeUrl = localStorage.getItem(NODE_KEY) || DEFAULT_NODE;
 
-const DEFAULT_TILES = [
-  { icon: "▶", name: "Videos", url: atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20=") },
-  { icon: "◎", name: "Social", url: atob("aHR0cHM6Ly93d3cuaW5zdGFncmFtLmNvbS9hY2NvdW50cy9sb2dpbi8=") },
-  { icon: "✦", name: "Activities", url: atob("aHR0cHM6Ly9wb2tpLmNvbQ==") },
-  { icon: "🔎", name: "Search", url: atob("aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbQ==") },
-];
+function getDefaultTiles() {
+  return [
+    { icon: "▶", name: "YouTube", url: atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20=") },
+    { icon: "◎", name: "Instagram", url: atob("aHR0cHM6Ly93d3cuaW5zdGFncmFtLmNvbS9hY2NvdW50cy9sb2dpbi8=") },
+    { icon: "✦", name: "Poki", url: atob("aHR0cHM6Ly9wb2tpLmNvbQ==") },
+    { icon: "🔎", name: "Google", url: atob("aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbQ==") },
+    { icon: "💬", name: "Discord", url: atob("aHR0cHM6Ly9kaXNjb3JkLmNvbS9hcHA=") },
+    { icon: "🎵", name: "Spotify", url: atob("aHR0cHM6Ly9vcGVuLnNwb3RpZnkuY29t") },
+    { icon: "👽", name: "Reddit", url: atob("aHR0cHM6Ly93d3cucmVkZGl0LmNvbQ==") },
+    { icon: "🎬", name: "TikTok", url: atob("aHR0cHM6Ly93d3cudGlrdG9rLmNvbQ==") },
+  ];
+}
 
 function getDefaultBookmarks() {
   return [
@@ -75,6 +116,34 @@ function getDefaultBookmarks() {
     { name: "Videos", url: atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20=") },
     { name: "Activities", url: atob("aHR0cHM6Ly9wb2tpLmNvbQ==") },
   ];
+}
+
+function loadPrefs() {
+  const defaults = {
+    cloak: "classroom",
+    panicKey: "dbl-Escape",
+    panicUrl: "https://classroom.google.com",
+    autoPopout: false,
+    autoSleep: true,
+    theme: "midnight",
+  };
+  try {
+    return { ...defaults, ...JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") };
+  } catch {
+    return defaults;
+  }
+}
+
+function savePrefs() {
+  localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+}
+
+function loadTiles() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TILES_KEY));
+    if (Array.isArray(saved) && saved.length > 0) return saved;
+  } catch {}
+  return getDefaultTiles();
 }
 
 function loadBookmarks() {
@@ -93,6 +162,8 @@ function loadHistory() {
   return [];
 }
 
+let prefs = loadPrefs();
+let tiles = loadTiles();
 let bookmarks = loadBookmarks();
 let historyItems = loadHistory();
 let controller = null;
@@ -100,6 +171,118 @@ let bootPromise = null;
 let tabs = [];
 let activeTabId = null;
 let tabCounter = 0;
+let toastTimer = null;
+
+function showToast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+}
+
+// ================= THEME, CLOAK, PANIC & AUTO-POPOUT =================
+function applyTheme(themeName) {
+  document.documentElement.setAttribute("data-theme", themeName || "midnight");
+}
+
+function applyCloak(cloakId) {
+  const preset = CLOAK_PRESETS[cloakId] || CLOAK_PRESETS.classroom;
+  document.title = preset.title;
+  let link = document.getElementById("site-favicon") || document.querySelector("link[rel~='icon']");
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "icon";
+    document.head.appendChild(link);
+  }
+  link.href = preset.icon;
+}
+
+function triggerPanic() {
+  const target = prefs.panicUrl && /^https?:\/\//i.test(prefs.panicUrl)
+    ? prefs.panicUrl
+    : "https://classroom.google.com";
+  try {
+    window.top.location.replace(target);
+  } catch {
+    location.replace(target);
+  }
+}
+
+function openCloakedPopout() {
+  const preset = CLOAK_PRESETS[prefs.cloak] || CLOAK_PRESETS.classroom;
+  const blank = "about" + ":blank";
+  const win = window.open(blank, "_blank");
+  if (!win) return false;
+  const doc = win.document;
+  doc.title = preset.title;
+  const link = doc.createElement("link");
+  link.rel = "icon";
+  link.href = preset.icon;
+  doc.head.appendChild(link);
+  const frame = doc.createElement("iframe");
+  frame.src = location.href;
+  frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:none;";
+  doc.body.style.margin = "0";
+  doc.body.appendChild(frame);
+  location.replace(prefs.panicUrl || "https://classroom.google.com");
+  return true;
+}
+
+let lastEscPress = 0;
+function handlePanicKeyEvent(e) {
+  if (!prefs.panicKey || prefs.panicKey === "off") return;
+  const tag = (e.target && e.target.tagName) || "";
+  const isTyping = tag === "INPUT" || tag === "TEXTAREA";
+
+  if (prefs.panicKey === "dbl-Escape") {
+    if (e.key === "Escape") {
+      const now = Date.now();
+      if (now - lastEscPress < 450) {
+        e.preventDefault();
+        triggerPanic();
+      }
+      lastEscPress = now;
+    }
+    return;
+  }
+
+  if (isTyping && prefs.panicKey !== "F9") return;
+  if (e.key === prefs.panicKey) {
+    e.preventDefault();
+    triggerPanic();
+  }
+}
+
+window.addEventListener("keydown", handlePanicKeyEvent, true);
+
+// Apply saved theme & cloak immediately
+applyTheme(prefs.theme);
+applyCloak(prefs.cloak);
+
+// Auto-Popout on load (only if top-level and not handling an unlock redirect)
+if (prefs.autoPopout && window.self === window.top && !new URLSearchParams(location.search).has("portal_unlock")) {
+  if (!openCloakedPopout()) {
+    setTimeout(() => showToast("Allow popups for Auto-Popout to launch automatically."), 600);
+  }
+}
+
+// ================= INTENT:// INTERCEPTOR =================
+function sanitizeTargetUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
+  const str = rawUrl.trim();
+  if (/^intent:\/\//i.test(str)) {
+    const fallbackMatch = str.match(/S\.browser_fallback_url=([^;]+)/i);
+    if (fallbackMatch && fallbackMatch[1]) {
+      try {
+        return decodeURIComponent(fallbackMatch[1]);
+      } catch {}
+    }
+    const stripped = str.replace(/^intent:\/\//i, "https://").split("#Intent")[0];
+    return stripped;
+  }
+  return str;
+}
 
 // ================= 24-HOUR STACKABLE KEY SYSTEM =================
 function getDailyCode() {
@@ -129,9 +312,7 @@ function formatTimeRemaining(ms) {
   const secs = totalSec % 60;
   const pad = (n) => String(n).padStart(2, "0");
 
-  if (days > 0) {
-    return `${days}d ${pad(hours)}h ${pad(mins)}m`;
-  }
+  if (days > 0) return `${days}d ${pad(hours)}h ${pad(mins)}m`;
   return `${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`;
 }
 
@@ -294,6 +475,7 @@ function wipeAllData() {
   activeTabId = null;
   createTab();
   historyModal.classList.remove("open");
+  showToast("Session, history, and bookmarks reset.");
 }
 
 document.getElementById("btn-history")?.addEventListener("click", () => {
@@ -311,13 +493,10 @@ historyModal?.addEventListener("click", (e) => {
   if (e.target === historyModal) historyModal.classList.remove("open");
 });
 
-// ================= SESSION & BOOKMARKS =================
+// ================= SESSION, BOOKMARKS & CUSTOM TILES =================
 function saveSession() {
   try {
-    const activeIndex = Math.max(
-      0,
-      tabs.findIndex((t) => t.id === activeTabId)
-    );
+    const activeIndex = Math.max(0, tabs.findIndex((t) => t.id === activeTabId));
     const payload = {
       activeIndex,
       tabs: tabs.map((t) => ({
@@ -381,25 +560,135 @@ function renderBookmarks() {
 function updateStarState() {
   const active = getActiveTab();
   const isStarred =
-    active &&
-    !active.isHome &&
-    bookmarks.some((b) => b.url === active.url);
+    active && !active.isHome && bookmarks.some((b) => b.url === active.url);
   starBtn.textContent = isStarred ? "★" : "☆";
   starBtn.classList.toggle("starred", Boolean(isStarred));
 }
 
+function saveTiles() {
+  localStorage.setItem(TILES_KEY, JSON.stringify(tiles));
+  renderShortcuts();
+}
+
 function renderShortcuts() {
   shortcutsGrid.innerHTML = "";
-  for (const tile of DEFAULT_TILES) {
+  tiles.forEach((tile, idx) => {
     const card = document.createElement("div");
     card.className = "card";
-    card.innerHTML = `<div>${tile.icon}</div><span>${tile.name}</span>`;
+    card.title = tile.url;
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "card-del";
+    delBtn.type = "button";
+    delBtn.textContent = "×";
+    delBtn.title = "Remove shortcut";
+    delBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      tiles.splice(idx, 1);
+      saveTiles();
+    });
+
+    const iconDiv = document.createElement("div");
+    iconDiv.className = "tile-icon";
+    iconDiv.textContent = tile.icon || "🌐";
+
+    const nameSpan = document.createElement("span");
+    nameSpan.textContent = tile.name;
+
+    card.appendChild(delBtn);
+    card.appendChild(iconDiv);
+    card.appendChild(nameSpan);
     card.addEventListener("click", () => navigate(tile.url));
     shortcutsGrid.appendChild(card);
+  });
+
+  const addCard = document.createElement("div");
+  addCard.className = "card add-tile";
+  addCard.innerHTML = `<div class="tile-icon">＋</div><span>Add Site</span>`;
+  addCard.addEventListener("click", () => {
+    tileIconInput.value = "🌐";
+    tileNameInput.value = "";
+    tileUrlInput.value = "";
+    tileModal.classList.add("open");
+    tileNameInput.focus();
+  });
+  shortcutsGrid.appendChild(addCard);
+}
+
+document.getElementById("btn-tile-cancel")?.addEventListener("click", () => {
+  tileModal.classList.remove("open");
+});
+
+document.getElementById("btn-tile-save")?.addEventListener("click", () => {
+  const icon = tileIconInput.value.trim() || "🌐";
+  const name = tileNameInput.value.trim();
+  const formatted = formatInput(tileUrlInput.value.trim());
+  if (!name || !formatted) return alert("Enter both a name and a URL.");
+  tiles.push({ icon, name, url: formatted });
+  saveTiles();
+  tileModal.classList.remove("open");
+});
+
+tileModal?.addEventListener("click", (e) => {
+  if (e.target === tileModal) tileModal.classList.remove("open");
+});
+
+// ================= LIVE SERVER PING & AUTO-FAILOVER =================
+function wsToHttpOrigin(wsUrl) {
+  try {
+    const u = new URL(wsUrl.replace(/^wss:/i, "https:").replace(/^ws:/i, "http:"));
+    return u.origin + "/";
+  } catch {
+    return null;
   }
 }
 
-// ================= CORE ENGINE =================
+async function pingServer(wsUrl, timeoutMs = 4500) {
+  const httpUrl = wsToHttpOrigin(wsUrl);
+  if (!httpUrl) return { ok: false, ms: null };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const start = performance.now();
+  try {
+    await fetch(httpUrl, { mode: "no-cors", cache: "no-store", signal: ctrl.signal });
+    clearTimeout(timer);
+    return { ok: true, ms: Math.round(performance.now() - start) };
+  } catch {
+    clearTimeout(timer);
+    return { ok: false, ms: null };
+  }
+}
+
+async function renderServerPings() {
+  if (!nodePingList) return;
+  nodePingList.innerHTML = "";
+  const rows = NODE_PRESETS.map((node) => {
+    const row = document.createElement("div");
+    row.className = "ping-row";
+    const isCurrent = node.url === activeNodeUrl;
+    row.innerHTML = `
+      <span>${node.name}${isCurrent ? " •" : ""}</span>
+      <span class="ping-badge ping-wait">Pinging...</span>
+    `;
+    nodePingList.appendChild(row);
+    return { node, badge: row.querySelector(".ping-badge") };
+  });
+
+  await Promise.all(
+    rows.map(async ({ node, badge }) => {
+      const res = await pingServer(node.url);
+      if (res.ok) {
+        badge.textContent = `${res.ms}ms`;
+        badge.className = "ping-badge " + (res.ms < 450 ? "ping-fast" : "ping-slow");
+      } else {
+        badge.textContent = "Sleeping";
+        badge.className = "ping-badge ping-down";
+      }
+    })
+  );
+}
+
+// ================= CORE ENGINE (WITH AUTO-FAILOVER) =================
 function getActiveNodeLabel() {
   const match = NODE_PRESETS.find((n) => n.url === activeNodeUrl);
   if (match) return match.id === "default" ? "Online" : match.name;
@@ -422,18 +711,16 @@ async function getControllingWorker() {
       }
     };
     navigator.serviceWorker.addEventListener("controllerchange", onChange);
-    if (reg.active) {
-      resolve(reg.active);
-    }
+    if (reg.active) resolve(reg.active);
   });
 }
 
-async function bootEngine() {
+async function bootEngine(attempt = 0) {
   if (bootPromise) return bootPromise;
 
   bootPromise = (async () => {
     try {
-      statusPill.textContent = "Loading...";
+      statusPill.textContent = attempt > 0 ? "Failover..." : "Loading...";
       const serviceworker = await getControllingWorker();
 
       const netMod = await import("/net/index.mjs");
@@ -456,20 +743,62 @@ async function bootEngine() {
         },
       });
 
-      await controller.wait();
+      await Promise.race([
+        controller.wait(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Node timeout")), 7000)),
+      ]);
+
       statusPill.textContent = getActiveNodeLabel();
     } catch (err) {
-      console.error("Engine boot failed:", err);
+      console.error("Engine boot failed on", activeNodeUrl, err);
+      bootPromise = null;
+
+      if (attempt < NODE_PRESETS.length - 1) {
+        const curIdx = NODE_PRESETS.findIndex((n) => n.url === activeNodeUrl);
+        const nextNode = NODE_PRESETS[(curIdx + 1) % NODE_PRESETS.length];
+        activeNodeUrl = nextNode.url;
+        if (nextNode.id === "default") localStorage.removeItem(NODE_KEY);
+        else localStorage.setItem(NODE_KEY, nextNode.url);
+        showToast(`Switched to ${nextNode.name}`);
+        return bootEngine(attempt + 1);
+      }
+
       statusPill.textContent = "Error";
       errorBox.style.color = "#f87171";
       errorBox.textContent = err.message || String(err);
-      bootPromise = null;
       throw err;
     }
   })();
 
   return bootPromise;
 }
+
+// ================= TABS & AUTO TAB-SLEEPING =================
+const SLEEP_AFTER_MS = 5 * 60 * 1000;
+
+function checkSleepingTabs() {
+  if (!prefs.autoSleep) return;
+  const now = Date.now();
+  let changed = false;
+
+  for (const tab of tabs) {
+    if (
+      tab.id !== activeTabId &&
+      !tab.isHome &&
+      tab.iframeEl &&
+      now - (tab.lastActive || now) > SLEEP_AFTER_MS
+    ) {
+      tab.iframeEl.remove();
+      tab.iframeEl = null;
+      tab.viewFrame = null;
+      tab.isSleeping = true;
+      changed = true;
+    }
+  }
+  if (changed) renderTabs();
+}
+
+setInterval(checkSleepingTabs, 30000);
 
 function getLabelFromUrl(rawUrl) {
   try {
@@ -489,11 +818,14 @@ function renderTabs() {
 
   for (const tab of tabs) {
     const el = document.createElement("div");
-    el.className = "tab" + (tab.id === activeTabId ? " active" : "");
+    el.className =
+      "tab" +
+      (tab.id === activeTabId ? " active" : "") +
+      (tab.isSleeping ? " sleeping" : "");
 
     const titleSpan = document.createElement("span");
     titleSpan.className = "tab-title";
-    titleSpan.textContent = tab.title;
+    titleSpan.textContent = (tab.isSleeping ? "💤 " : "") + tab.title;
 
     const closeBtn = document.createElement("button");
     closeBtn.className = "tab-close";
@@ -544,6 +876,8 @@ function createTab(initialUrl = null, skipSave = false) {
     title: "New Tab",
     url: "",
     isHome: true,
+    isSleeping: false,
+    lastActive: Date.now(),
     iframeEl: null,
     viewFrame: null,
   };
@@ -560,6 +894,8 @@ async function switchTab(id) {
   const tab = tabs.find((t) => t.id === id);
   if (!tab) return;
   activeTabId = id;
+  tab.lastActive = Date.now();
+  tab.isSleeping = false;
   syncView();
   saveSession();
 
@@ -585,19 +921,20 @@ function closeTab(id) {
   if (activeTabId === id) {
     const nextTab = tabs[Math.max(0, idx - 1)];
     activeTabId = nextTab.id;
+    nextTab.lastActive = Date.now();
   }
   syncView();
   saveSession();
 }
 
 function formatInput(raw) {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (trimmed.includes(".") && !trimmed.includes(" ")) {
-    return "https://" + trimmed;
+  const cleaned = sanitizeTargetUrl(raw);
+  if (!cleaned) return null;
+  if (/^https?:\/\//i.test(cleaned)) return cleaned;
+  if (cleaned.includes(".") && !cleaned.includes(" ")) {
+    return "https://" + cleaned;
   }
-  return "https://www.google.com/search?q=" + encodeURIComponent(trimmed);
+  return "https://www.google.com/search?q=" + encodeURIComponent(cleaned);
 }
 
 function patchFramePopups(iframeEl, tab) {
@@ -607,13 +944,16 @@ function patchFramePopups(iframeEl, tab) {
     if (!win || win.__popupPatched) return;
     win.__popupPatched = true;
 
+    win.addEventListener("keydown", handlePanicKeyEvent, true);
+
     win.open = (popupUrl) => {
       if (popupUrl && tab.viewFrame) {
+        const safeUrl = sanitizeTargetUrl(String(popupUrl));
         try {
-          const resolved = new URL(popupUrl, tab.url || location.origin).toString();
+          const resolved = new URL(safeUrl, tab.url || location.origin).toString();
           tab.viewFrame.go(resolved);
         } catch {
-          tab.viewFrame.go(String(popupUrl));
+          tab.viewFrame.go(safeUrl);
         }
       }
       return win;
@@ -623,10 +963,20 @@ function patchFramePopups(iframeEl, tab) {
       doc.addEventListener(
         "click",
         (e) => {
-          const link = e.target.closest && e.target.closest("a[target='_blank']");
-          if (link && link.href) {
+          const link = e.target.closest && e.target.closest("a");
+          if (!link || !link.href) return;
+
+          if (/^intent:/i.test(link.getAttribute("href") || link.href)) {
             e.preventDefault();
-            createTab(link.href);
+            e.stopPropagation();
+            const safeUrl = sanitizeTargetUrl(link.getAttribute("href") || link.href);
+            if (tab.viewFrame && safeUrl) tab.viewFrame.go(safeUrl);
+            return;
+          }
+
+          if (link.target === "_blank") {
+            e.preventDefault();
+            createTab(sanitizeTargetUrl(link.href));
           }
         },
         true
@@ -654,19 +1004,26 @@ async function ensureTabFrame(tab) {
     plugins: [
       new utils.HttpCachePlugin(),
       new utils.UrlWatcherPlugin((url) => {
-        const str = url.toString();
-        tab.url = str;
-        tab.title = getLabelFromUrl(str);
-        recordHistory(str);
+        const rawStr = url.toString();
+        if (/^intent:/i.test(rawStr)) {
+          const safe = sanitizeTargetUrl(rawStr);
+          if (tab.viewFrame && safe) tab.viewFrame.go(safe);
+          return;
+        }
+        tab.url = rawStr;
+        tab.title = getLabelFromUrl(rawStr);
+        tab.lastActive = Date.now();
+        recordHistory(rawStr);
         if (tab.id === activeTabId) {
-          topUrl.value = str;
+          topUrl.value = rawStr;
           updateStarState();
         }
         renderTabs();
         saveSession();
       }),
       new utils.CatchEscapedLinksPlugin((url) => {
-        if (tab.viewFrame) tab.viewFrame.go(url.toString());
+        const safe = sanitizeTargetUrl(url.toString());
+        if (tab.viewFrame) tab.viewFrame.go(safe);
         return url;
       }),
     ],
@@ -674,6 +1031,7 @@ async function ensureTabFrame(tab) {
 
   tab.iframeEl = iframeEl;
   tab.viewFrame = viewFrame;
+  tab.isSleeping = false;
   return viewFrame;
 }
 
@@ -686,6 +1044,8 @@ async function navigate(rawInput) {
 
   const viewFrame = await ensureTabFrame(tab);
   tab.isHome = false;
+  tab.isSleeping = false;
+  tab.lastActive = Date.now();
   tab.url = target;
   tab.title = getLabelFromUrl(target);
   recordHistory(target);
@@ -713,14 +1073,13 @@ async function restoreSession() {
       title: item.title || "New Tab",
       url: item.url || "",
       isHome: Boolean(item.isHome || !item.url),
+      isSleeping: false,
+      lastActive: Date.now(),
       iframeEl: null,
       viewFrame: null,
     }));
 
-    const idx = Math.min(
-      Math.max(0, Number(saved.activeIndex) || 0),
-      tabs.length - 1
-    );
+    const idx = Math.min(Math.max(0, Number(saved.activeIndex) || 0), tabs.length - 1);
     activeTabId = tabs[idx].id;
     syncView();
 
@@ -806,33 +1165,25 @@ starBtn?.addEventListener("click", () => {
   const active = getActiveTab();
   if (!active || active.isHome || !active.url) return;
   const existingIdx = bookmarks.findIndex((b) => b.url === active.url);
-  if (existingIdx !== -1) {
-    bookmarks.splice(existingIdx, 1);
-  } else {
-    bookmarks.push({ name: active.title, url: active.url });
-  }
+  if (existingIdx !== -1) bookmarks.splice(existingIdx, 1);
+  else bookmarks.push({ name: active.title, url: active.url });
   saveBookmarks();
 });
 
 document.getElementById("btn-focus")?.addEventListener("click", () => {
-  const blank = "about" + ":blank";
-  const win = window.open(blank, "_blank");
-  if (!win) return alert("Allow popups to open Popout Mode.");
-  const doc = win.document;
-  doc.title = "Classes";
-  const link = doc.createElement("link");
-  link.rel = "icon";
-  link.href = "https://ssl.gstatic.com/classroom/favicon.png";
-  doc.head.appendChild(link);
-  const frame = doc.createElement("iframe");
-  frame.src = location.href;
-  frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:none;";
-  doc.body.style.margin = "0";
-  doc.body.appendChild(frame);
-  location.replace("https://classroom.google.com");
+  if (!openCloakedPopout()) alert("Allow popups to open Popout Mode.");
 });
 
-// ================= NODE SWITCHER & IP ROTATOR =================
+// ================= UNIFIED SETTINGS MODAL =================
+document.querySelectorAll(".settings-tab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".settings-tab").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".settings-pane").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab)?.classList.add("active");
+  });
+});
+
 function populateNodePresets() {
   nodePreset.innerHTML = "";
   for (const preset of NODE_PRESETS) {
@@ -861,15 +1212,24 @@ document.getElementById("btn-node")?.addEventListener("click", () => {
     nodeInput.value = saved;
     nodeInput.disabled = false;
   }
+
+  cloakPreset.value = prefs.cloak;
+  panicKeySelect.value = prefs.panicKey;
+  panicUrlInput.value = prefs.panicUrl;
+  autoPopoutToggle.checked = Boolean(prefs.autoPopout);
+  autoSleepToggle.checked = Boolean(prefs.autoSleep);
+  themePreset.value = prefs.theme;
+
   nodeModal.classList.add("open");
+  renderServerPings();
 });
+
+document.getElementById("btn-ping-refresh")?.addEventListener("click", renderServerPings);
 
 nodePreset?.addEventListener("change", () => {
   if (nodePreset.value === "custom") {
     nodeInput.disabled = false;
-    if (NODE_PRESETS.some((n) => n.url === nodeInput.value)) {
-      nodeInput.value = "";
-    }
+    if (NODE_PRESETS.some((n) => n.url === nodeInput.value)) nodeInput.value = "";
     nodeInput.focus();
   } else {
     const selected = NODE_PRESETS.find((n) => n.id === nodePreset.value);
@@ -878,21 +1238,24 @@ nodePreset?.addEventListener("change", () => {
   }
 });
 
+themePreset?.addEventListener("change", () => applyTheme(themePreset.value));
+
+document.getElementById("btn-reset-tiles")?.addEventListener("click", () => {
+  tiles = getDefaultTiles();
+  saveTiles();
+  showToast("Home grid restored to defaults.");
+});
+
 document.getElementById("btn-node-rotate")?.addEventListener("click", () => {
-  if (NODE_PRESETS.length < 2) {
-    return alert("Add at least 1 extra server to NODE_PRESETS in public/index.js first.");
-  }
   const currentIdx = NODE_PRESETS.findIndex((n) => n.url === activeNodeUrl);
   const nextNode = NODE_PRESETS[(currentIdx + 1) % NODE_PRESETS.length];
-  if (nextNode.id === "default") {
-    localStorage.removeItem(NODE_KEY);
-  } else {
-    localStorage.setItem(NODE_KEY, nextNode.url);
-  }
+  if (nextNode.id === "default") localStorage.removeItem(NODE_KEY);
+  else localStorage.setItem(NODE_KEY, nextNode.url);
   location.reload();
 });
 
 document.getElementById("btn-node-cancel")?.addEventListener("click", () => {
+  applyTheme(prefs.theme);
   nodeModal.classList.remove("open");
 });
 
@@ -902,23 +1265,95 @@ document.getElementById("btn-node-reset")?.addEventListener("click", () => {
 });
 
 document.getElementById("btn-node-save")?.addEventListener("click", () => {
+  prefs.cloak = cloakPreset.value;
+  prefs.panicKey = panicKeySelect.value;
+  prefs.panicUrl = panicUrlInput.value.trim() || "https://classroom.google.com";
+  prefs.autoPopout = autoPopoutToggle.checked;
+  prefs.autoSleep = autoSleepToggle.checked;
+  prefs.theme = themePreset.value;
+  savePrefs();
+  applyTheme(prefs.theme);
+  applyCloak(prefs.cloak);
+
   const val = nodeInput.value.trim();
+  const prevNode = localStorage.getItem(NODE_KEY) || DEFAULT_NODE;
+  let newNode = DEFAULT_NODE;
+
   if (nodePreset.value === "default" || !val || val === DEFAULT_NODE) {
     localStorage.removeItem(NODE_KEY);
+    newNode = DEFAULT_NODE;
   } else {
     if (!/^wss?:\/\//i.test(val)) {
       return alert("Endpoint URL must start with wss:// or ws://");
     }
     localStorage.setItem(NODE_KEY, val);
+    newNode = val;
   }
-  location.reload();
+
+  nodeModal.classList.remove("open");
+  if (newNode !== prevNode) {
+    location.reload();
+  } else {
+    showToast("Settings saved.");
+  }
 });
 
 nodeModal?.addEventListener("click", (e) => {
-  if (e.target === nodeModal) nodeModal.classList.remove("open");
+  if (e.target === nodeModal) {
+    applyTheme(prefs.theme);
+    nodeModal.classList.remove("open");
+  }
 });
 
-// Add Bookmark Modal
+// ================= BACKUP LINKS & SHARE MODAL =================
+function renderMirrors() {
+  mirrorsList.innerHTML = "";
+  for (const m of BACKUP_MIRRORS) {
+    const row = document.createElement("div");
+    row.className = "mirror-item";
+    row.innerHTML = `
+      <div class="history-meta">
+        <div class="history-title"></div>
+        <div class="history-url"></div>
+      </div>
+      <div class="mirror-actions">
+        <button type="button" class="btn-secondary btn-copy-one" style="padding:5px 10px;font-size:12px;">Copy</button>
+        <button type="button" class="btn-primary btn-open-one" style="padding:5px 10px;font-size:12px;">Open</button>
+      </div>
+    `;
+    row.querySelector(".history-title").textContent = m.name;
+    row.querySelector(".history-url").textContent = m.url;
+    row.querySelector(".btn-copy-one").addEventListener("click", () => {
+      navigator.clipboard?.writeText(m.url);
+      showToast(`Copied ${m.name}`);
+    });
+    row.querySelector(".btn-open-one").addEventListener("click", () => {
+      window.open(m.url, "_blank");
+    });
+    mirrorsList.appendChild(row);
+  }
+}
+
+document.getElementById("btn-mirrors")?.addEventListener("click", () => {
+  renderMirrors();
+  mirrorsModal.classList.add("open");
+});
+
+document.getElementById("btn-copy-share")?.addEventListener("click", () => {
+  const shareText = `Classroom Notes: ${location.origin}/ (Backup: ${BACKUP_MIRRORS[1].url})`;
+  navigator.clipboard?.writeText(shareText);
+  showToast("Share link copied to clipboard!");
+});
+
+document.getElementById("btn-mirrors-close")?.addEventListener("click", () => {
+  mirrorsModal.classList.remove("open");
+});
+
+mirrorsModal?.addEventListener("click", (e) => {
+  if (e.target === mirrorsModal) mirrorsModal.classList.remove("open");
+});
+
+// ================= ADD BOOKMARK MODAL =================
 document.getElementById("btn-bm-cancel")?.addEventListener("click", () => {
   bmModal.classList.remove("open");
 });
@@ -935,6 +1370,391 @@ document.getElementById("btn-bm-save")?.addEventListener("click", () => {
 
 bmModal?.addEventListener("click", (e) => {
   if (e.target === bmModal) bmModal.classList.remove("open");
+});
+
+// ================= BUILT-IN HTML5 GAMES HUB =================
+let currentGameId = null;
+let stopCurrentGame = () => {};
+
+function getBest(id) {
+  return Number(localStorage.getItem("study_portal_best_" + id) || 0);
+}
+
+function setScore(id, val) {
+  gameScoreEl.textContent = String(val);
+  const best = getBest(id);
+  if (val > best) {
+    localStorage.setItem("study_portal_best_" + id, String(val));
+    gameBestEl.textContent = String(val);
+  } else {
+    gameBestEl.textContent = String(best);
+  }
+}
+
+function closeActiveGame() {
+  stopCurrentGame();
+  stopCurrentGame = () => {};
+  gameCanvasWrap.innerHTML = "";
+}
+
+function launchGame(id) {
+  closeActiveGame();
+  currentGameId = id;
+  gamesMenu.style.display = "none";
+  document.getElementById("games-sub").style.display = "none";
+  gameStage.classList.add("active");
+  setScore(id, 0);
+
+  if (id === "snake") startSnake();
+  else if (id === "2048") start2048();
+  else if (id === "flappy") startFlappy();
+  else if (id === "aim") startAim();
+}
+
+// 1. Neon Snake
+function startSnake() {
+  gameTitleEl.textContent = "🐍 Neon Snake";
+  const canvas = document.createElement("canvas");
+  canvas.width = 360;
+  canvas.height = 360;
+  gameCanvasWrap.appendChild(canvas);
+  const ctx = canvas.getContext("2d");
+  const size = 18;
+  const cols = canvas.width / size;
+
+  let snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+  let dir = { x: 1, y: 0 };
+  let nextDir = { x: 1, y: 0 };
+  let food = { x: 15, y: 10 };
+  let score = 0;
+  let dead = false;
+
+  const onKey = (e) => {
+    const k = e.key.toLowerCase();
+    if ((k === "arrowup" || k === "w") && dir.y === 0) nextDir = { x: 0, y: -1 };
+    else if ((k === "arrowdown" || k === "s") && dir.y === 0) nextDir = { x: 0, y: 1 };
+    else if ((k === "arrowleft" || k === "a") && dir.x === 0) nextDir = { x: -1, y: 0 };
+    else if ((k === "arrowright" || k === "d") && dir.x === 0) nextDir = { x: 1, y: 0 };
+    else return;
+    e.preventDefault();
+  };
+  window.addEventListener("keydown", onKey);
+
+  const loop = setInterval(() => {
+    if (dead) return;
+    dir = nextDir;
+    const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+    if (
+      head.x < 0 || head.y < 0 || head.x >= cols || head.y >= cols ||
+      snake.some((s) => s.x === head.x && s.y === head.y)
+    ) {
+      dead = true;
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#f87171";
+      ctx.font = "bold 24px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Game Over", canvas.width / 2, canvas.height / 2);
+      return;
+    }
+    snake.unshift(head);
+    if (head.x === food.x && head.y === food.y) {
+      score += 10;
+      setScore("snake", score);
+      food = { x: Math.floor(Math.random() * cols), y: Math.floor(Math.random() * cols) };
+    } else {
+      snake.pop();
+    }
+
+    ctx.fillStyle = "#020617";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#f43f5e";
+    ctx.fillRect(food.x * size + 2, food.y * size + 2, size - 4, size - 4);
+    snake.forEach((s, i) => {
+      ctx.fillStyle = i === 0 ? "#60a5fa" : "#3b82f6";
+      ctx.fillRect(s.x * size + 1, s.y * size + 1, size - 2, size - 2);
+    });
+  }, 105);
+
+  stopCurrentGame = () => {
+    clearInterval(loop);
+    window.removeEventListener("keydown", onKey);
+  };
+}
+
+// 2. 2048
+function start2048() {
+  gameTitleEl.textContent = "🔢 2048";
+  const gridEl = document.createElement("div");
+  gridEl.className = "g2048-grid";
+  gameCanvasWrap.appendChild(gridEl);
+
+  let board = Array(16).fill(0);
+  let score = 0;
+
+  const colors = {
+    0: "#1e293b", 2: "#334155", 4: "#475569", 8: "#2563eb", 16: "#1d4ed8",
+    32: "#7c3aed", 64: "#9333ea", 128: "#059669", 256: "#10b981",
+    512: "#d97706", 1024: "#ea580c", 2048: "#facc15",
+  };
+
+  function addTile() {
+    const empty = board.map((v, i) => (v === 0 ? i : -1)).filter((i) => i !== -1);
+    if (empty.length === 0) return;
+    const pick = empty[Math.floor(Math.random() * empty.length)];
+    board[pick] = Math.random() < 0.9 ? 2 : 4;
+  }
+
+  function draw() {
+    gridEl.innerHTML = "";
+    board.forEach((v) => {
+      const cell = document.createElement("div");
+      cell.className = "g2048-cell";
+      cell.style.background = colors[v] || "#f59e0b";
+      if (v === 2048) cell.style.color = "#020617";
+      cell.textContent = v || "";
+      gridEl.appendChild(cell);
+    });
+  }
+
+  function slide(line) {
+    const arr = line.filter((v) => v !== 0);
+    for (let i = 0; i < arr.length - 1; i++) {
+      if (arr[i] === arr[i + 1]) {
+        arr[i] *= 2;
+        score += arr[i];
+        arr.splice(i + 1, 1);
+      }
+    }
+    while (arr.length < 4) arr.push(0);
+    return arr;
+  }
+
+  function move(dir) {
+    const before = board.join(",");
+    for (let i = 0; i < 4; i++) {
+      let line = [];
+      for (let j = 0; j < 4; j++) {
+        const idx = dir === "left" ? i * 4 + j
+          : dir === "right" ? i * 4 + (3 - j)
+          : dir === "up" ? j * 4 + i
+          : (3 - j) * 4 + i;
+        line.push(board[idx]);
+      }
+      const res = slide(line);
+      for (let j = 0; j < 4; j++) {
+        const idx = dir === "left" ? i * 4 + j
+          : dir === "right" ? i * 4 + (3 - j)
+          : dir === "up" ? j * 4 + i
+          : (3 - j) * 4 + i;
+        board[idx] = res[j];
+      }
+    }
+    if (board.join(",") !== before) {
+      addTile();
+      setScore("2048", score);
+      draw();
+    }
+  }
+
+  const onKey = (e) => {
+    if (e.key === "ArrowLeft") move("left");
+    else if (e.key === "ArrowRight") move("right");
+    else if (e.key === "ArrowUp") move("up");
+    else if (e.key === "ArrowDown") move("down");
+    else return;
+    e.preventDefault();
+  };
+  window.addEventListener("keydown", onKey);
+
+  addTile();
+  addTile();
+  draw();
+
+  stopCurrentGame = () => window.removeEventListener("keydown", onKey);
+}
+
+// 3. Flappy Pulse
+function startFlappy() {
+  gameTitleEl.textContent = "⚡ Flappy Pulse";
+  const canvas = document.createElement("canvas");
+  canvas.width = 420;
+  canvas.height = 340;
+  gameCanvasWrap.appendChild(canvas);
+  const ctx = canvas.getContext("2d");
+
+  let y = 160, vy = 0, score = 0, dead = false, rafId = 0;
+  let pipes = [{ x: 420, gapY: 110 }];
+  const gap = 105;
+
+  const flap = () => { if (!dead) vy = -5.6; };
+  const onKey = (e) => { if (e.code === "Space" || e.key === "ArrowUp") { e.preventDefault(); flap(); } };
+  canvas.addEventListener("mousedown", flap);
+  window.addEventListener("keydown", onKey);
+
+  function frame() {
+    if (!dead) {
+      vy += 0.28;
+      y += vy;
+      if (y < 0 || y > canvas.height - 18) dead = true;
+
+      pipes.forEach((p) => {
+        p.x -= 2.4;
+        if (!p.passed && p.x + 42 < 70) {
+          p.passed = true;
+          score++;
+          setScore("flappy", score);
+        }
+        if (70 + 18 > p.x && 70 < p.x + 42 && (y < p.gapY || y + 18 > p.gapY + gap)) {
+          dead = true;
+        }
+      });
+      if (pipes[pipes.length - 1].x < 220) {
+        pipes.push({ x: 440, gapY: 45 + Math.random() * 140 });
+      }
+      if (pipes[0].x < -50) pipes.shift();
+    }
+
+    ctx.fillStyle = "#020617";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#10b981";
+    pipes.forEach((p) => {
+      ctx.fillRect(p.x, 0, 42, p.gapY);
+      ctx.fillRect(p.x, p.gapY + gap, 42, canvas.height - (p.gapY + gap));
+    });
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(70, y, 18, 18);
+
+    if (dead) {
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#f87171";
+      ctx.font = "bold 24px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Game Over — Click Restart", canvas.width / 2, canvas.height / 2);
+      return;
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+  rafId = requestAnimationFrame(frame);
+
+  stopCurrentGame = () => {
+    cancelAnimationFrame(rafId);
+    canvas.removeEventListener("mousedown", flap);
+    window.removeEventListener("keydown", onKey);
+  };
+}
+
+// 4. Aim Trainer
+function startAim() {
+  gameTitleEl.textContent = "🎯 Aim Trainer (30s)";
+  const canvas = document.createElement("canvas");
+  canvas.width = 480;
+  canvas.height = 340;
+  gameCanvasWrap.appendChild(canvas);
+  const ctx = canvas.getContext("2d");
+
+  let score = 0;
+  let timeLeft = 30;
+  let target = { x: 240, y: 170, r: 22 };
+
+  function spawn() {
+    target = {
+      x: 36 + Math.random() * (canvas.width - 72),
+      y: 36 + Math.random() * (canvas.height - 72),
+      r: 20,
+    };
+  }
+
+  function draw() {
+    ctx.fillStyle = "#020617";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "600 13px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(`Time: ${timeLeft}s`, 12, 22);
+
+    if (timeLeft <= 0) {
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 24px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`Final Score: ${score} Hits`, canvas.width / 2, canvas.height / 2);
+      return;
+    }
+
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, target.r, 0, Math.PI * 2);
+    ctx.fillStyle = "#3b82f6";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, target.r * 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fill();
+  }
+
+  const onClick = (e) => {
+    if (timeLeft <= 0) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+    if (Math.hypot(mx - target.x, my - target.y) <= target.r + 4) {
+      score++;
+      setScore("aim", score);
+      spawn();
+      draw();
+    }
+  };
+  canvas.addEventListener("mousedown", onClick);
+
+  const timer = setInterval(() => {
+    timeLeft--;
+    draw();
+    if (timeLeft <= 0) clearInterval(timer);
+  }, 1000);
+
+  draw();
+
+  stopCurrentGame = () => {
+    clearInterval(timer);
+    canvas.removeEventListener("mousedown", onClick);
+  };
+}
+
+document.querySelectorAll(".game-card").forEach((card) => {
+  card.addEventListener("click", () => launchGame(card.dataset.game));
+});
+
+document.getElementById("btn-games")?.addEventListener("click", () => {
+  closeActiveGame();
+  gameStage.classList.remove("active");
+  gamesMenu.style.display = "grid";
+  document.getElementById("games-sub").style.display = "block";
+  gamesModal.classList.add("open");
+});
+
+document.getElementById("btn-game-back")?.addEventListener("click", () => {
+  closeActiveGame();
+  gameStage.classList.remove("active");
+  gamesMenu.style.display = "grid";
+  document.getElementById("games-sub").style.display = "block";
+});
+
+document.getElementById("btn-game-restart")?.addEventListener("click", () => {
+  if (currentGameId) launchGame(currentGameId);
+});
+
+document.getElementById("btn-games-close")?.addEventListener("click", () => {
+  closeActiveGame();
+  gamesModal.classList.remove("open");
+});
+
+gamesModal?.addEventListener("click", (e) => {
+  if (e.target === gamesModal) {
+    closeActiveGame();
+    gamesModal.classList.remove("open");
+  }
 });
 
 // ================= BOOT =================
