@@ -589,12 +589,47 @@ function checkUrlUnlockAndSync() {
   }
   return false;
 }
-function startDirectCheckpoint() {
-  const win = window.open(KEY_CONFIG.checkpointUrl, "_blank");
-  if (!win) { location.href = KEY_CONFIG.checkpointUrl; return; }
+
+let verifyControllerFrame = null;
+
+async function startDirectCheckpoint() {
   gateError.style.color = "#93c5fd";
-  gateError.textContent = "Finish the check in the new tab — it will redirect back and add +24h automatically.";
+  gateError.textContent = "Loading verification inside proxy...";
+
+  try {
+    await bootEngine();
+    const utils = globalThis["$" + "scram" + "jetUtils"];
+
+    verifyShell.classList.add("open");
+
+    if (!verifyControllerFrame) {
+      verifyControllerFrame = controller.createFrame(verifyFrameEl, {
+        plugins: [
+          new utils.UrlWatcherPlugin((url) => {
+            const str = url.toString();
+            if (str.includes("portal_unlock=true")) {
+              verifyShell.classList.remove("open");
+              verifyFrameEl.src = "about:blank";
+              grantPass(true, true);
+            }
+          }),
+          new utils.CatchEscapedLinksPlugin((url) => {
+            if (verifyControllerFrame) verifyControllerFrame.go(url.toString());
+            return url;
+          }),
+        ],
+      });
+    }
+
+    verifyControllerFrame.go(KEY_CONFIG.checkpointUrl);
+  } catch (err) {
+    console.error("Proxied checkpoint failed:", err);
+    verifyShell.classList.remove("open");
+    gateError.style.color = "#f87171";
+    gateError.textContent = "Proxy failed to load check. Try rotating your server IP in Settings.";
+  }
 }
+
 window.addEventListener("storage", (e) => {
   if (e.key === PASS_KEY) {
     updatePassTimer();
