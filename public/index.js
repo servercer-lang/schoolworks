@@ -1,7 +1,7 @@
 // ================= CONFIG =================
 const KEY_CONFIG = {
   enabled: true,
-  checkpointUrl: "https://zee.gl/fopKbF",
+  checkpointUrl: "https://zee.gl/gJGhwv",
   secretSalt: "STUDY_PORTAL_2026",
   manualCode: "STUDY24",
   durationHours: 24,
