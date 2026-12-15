@@ -1,7 +1,7 @@
 // ================= CONFIG =================
 const KEY_CONFIG = {
   enabled: true,
-  checkpointUrl: "https://srnky.com/afG4",
+  checkpointUrl: "https://lockr.net/Pdz5UFnd",
   secretSalt: "STUDY_PORTAL_2026",
   manualCode: "STUDY24",
   durationHours: 24,
