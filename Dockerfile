@@ -1,20 +1,22 @@
-FROM node:18-alpine
+FROM node:20-slim
 
-ENV NODE_ENV=production
-ARG NPM_BUILD="npm install --omit=dev"
-EXPOSE 8080/tcp
-
-LABEL maintainer="Mercury Workshop"
-LABEL summary="Scramjet Demo Image"
-LABEL description="Example application of Scramjet"
+# Create non-root user (UID 1000) required by Hugging Face Spaces
+RUN useradd -m -u 1000 user
 
 WORKDIR /app
 
-COPY ["package.json", "package-lock.json", "./"]
-RUN apk add --upgrade --no-cache python3 make g++
-RUN $NPM_BUILD
+# Install production dependencies first (cached layer)
+COPY --chown=user:user package*.json ./
+RUN npm install --omit=dev
 
-COPY . .
+# Copy the rest of your app
+COPY --chown=user:user . .
 
-ENTRYPOINT [ "node" ]
-CMD ["src/index.js"]
+USER user
+ENV HOME=/home/user
+ENV NODE_ENV=production
+ENV PORT=7860
+
+EXPOSE 7860
+
+CMD ["npm", "start"]

@@ -106,5 +106,5 @@ function shutdown() {
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
 
-const port = parseInt(process.env.PORT || "8080", 10);
-fastify.listen({ port: Number.isNaN(port) ? 8080 : port, host: "0.0.0.0" });
+const port = parseInt(process.env.PORT || "7860", 10);
+fastify.listen({ port: Number.isNaN(port) ? 7860 : port, host: "0.0.0.0" });
