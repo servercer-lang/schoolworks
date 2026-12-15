@@ -7,21 +7,17 @@ const KEY_CONFIG = {
   durationHours: 24,
 };
 
-const DEFAULT_NODE =
-  (location.protocol === "https:" ? "wss://" : "ws://") +
-  location.host +
-  "/sync/";
-
 const NODE_PRESETS = [
-  { id: "default", name: "Standard (This Server)", url: DEFAULT_NODE },
-  { id: "server2", name: "Server 2 (Koyeb)", url: "wss://forthcoming-juliana-maxlimits-374ed9a6.cloud.mistral.run/sync/" },
-  { id: "server3", name: "Server 3 (Render)", url: "wss://node3213.onrender.com/sync/" },
+  { id: "pub1", name: "Public Wisp 1 (Anura)", url: "wss://anura.pro/" },
+  { id: "pub2", name: "Public Wisp 2 (Mercury)", url: "wss://wisp.mercurywork.shop/" },
+  { id: "pub3", name: "Public Wisp 3 (RHW)", url: "wss://wisp.rhw.one/" },
 ];
 
+const DEFAULT_NODE = NODE_PRESETS[0].url;
+const CHAT_WS_URL = ""; // Leave empty for local-tab chat, or set a Cloudflare Worker wss:// URL
+
 const BACKUP_MIRRORS = [
-  { name: "Main Server (Render)", url: "https://bio-notes-copy.onrender.com/" },
-  { name: "Backup 1 (Koyeb)", url: "https://forthcoming-juliana-maxlimits-374ed9a6.cloud.mistral.run/" },
-  { name: "Backup 2 (Render)", url: "https://node3213.onrender.com/" },
+  { name: "Main (Cloudflare Pages)", url: location.origin + "/" },
 ];
 
 const CLOAK_PRESETS = {
@@ -121,7 +117,17 @@ const gameScoreEl = document.getElementById("game-score");
 const gameBestEl = document.getElementById("game-best");
 const gameCanvasWrap = document.getElementById("game-canvas-wrap");
 
-let activeNodeUrl = localStorage.getItem(NODE_KEY) || DEFAULT_NODE;
+// Auto-clear defunct Render/Koyeb/static-host nodes if cached in localStorage
+let savedNode = localStorage.getItem(NODE_KEY);
+if (
+  !savedNode ||
+  /onrender\.com|cloud\.mistral\.run|hf\.space/i.test(savedNode) ||
+  savedNode.includes(location.host + "/sync/")
+) {
+  localStorage.removeItem(NODE_KEY);
+  savedNode = DEFAULT_NODE;
+}
+let activeNodeUrl = savedNode;
 
 function getDefaultTiles() {
   return [
@@ -1014,10 +1020,14 @@ function appendChatMessage({ user, text, time, sys = false }) {
 }
 
 function connectChat() {
+  if (!CHAT_WS_URL) {
+    chatStatus.textContent = "Local Tab Mode";
+    chatStatus.className = "ping-badge ping-slow";
+    return;
+  }
   if (chatWs && (chatWs.readyState === WebSocket.OPEN || chatWs.readyState === WebSocket.CONNECTING)) return;
-  const wsUrl = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/chat";
   try {
-    chatWs = new WebSocket(wsUrl);
+    chatWs = new WebSocket(CHAT_WS_URL);
     chatWs.onopen = () => {
       chatStatus.textContent = "Live";
       chatStatus.className = "ping-badge ping-fast";
@@ -1259,14 +1269,14 @@ async function renderServerPings() {
   });
   await Promise.all(rows.map(async ({ node, badge }) => {
     const res = await pingServer(node.url);
-    badge.textContent = res.ok ? `${res.ms}ms` : "Sleeping";
+    badge.textContent = res.ok ? `${res.ms}ms` : "Offline";
     badge.className = "ping-badge " + (res.ok ? (res.ms < 450 ? "ping-fast" : "ping-slow") : "ping-down");
   }));
 }
 
 function getActiveNodeLabel() {
   const match = NODE_PRESETS.find((n) => n.url === activeNodeUrl);
-  return match ? (match.id === "default" ? "Online" : match.name) : "Custom Node";
+  return match ? match.name : "Custom Node";
 }
 async function getControllingWorker() {
   const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
@@ -1309,8 +1319,7 @@ async function bootEngine(attempt = 0) {
         const curIdx = NODE_PRESETS.findIndex((n) => n.url === activeNodeUrl);
         const nextNode = NODE_PRESETS[(curIdx + 1) % NODE_PRESETS.length];
         activeNodeUrl = nextNode.url;
-        if (nextNode.id === "default") localStorage.removeItem(NODE_KEY);
-        else localStorage.setItem(NODE_KEY, nextNode.url);
+        localStorage.setItem(NODE_KEY, nextNode.url);
         showToast(`Switched to ${nextNode.name}`);
         return bootEngine(attempt + 1);
       }
@@ -1617,8 +1626,7 @@ blurRange?.addEventListener("input", () => {
 function rotateNodeIp() {
   const curIdx = NODE_PRESETS.findIndex((n) => n.url === activeNodeUrl);
   const nextNode = NODE_PRESETS[(curIdx + 1) % NODE_PRESETS.length];
-  if (nextNode.id === "default") localStorage.removeItem(NODE_KEY);
-  else localStorage.setItem(NODE_KEY, nextNode.url);
+  localStorage.setItem(NODE_KEY, nextNode.url);
   location.reload();
 }
 
@@ -1643,7 +1651,7 @@ document.getElementById("btn-node-save")?.addEventListener("click", () => {
   const val = nodeInput.value.trim();
   const prevNode = localStorage.getItem(NODE_KEY) || DEFAULT_NODE;
   let newNode = DEFAULT_NODE;
-  if (nodePreset.value === "default" || !val || val === DEFAULT_NODE) {
+  if (!val || val === DEFAULT_NODE) {
     localStorage.removeItem(NODE_KEY);
   } else {
     if (!/^wss?:\/\//i.test(val)) return alert("Endpoint URL must start with wss:// or ws://");
@@ -1672,7 +1680,7 @@ function renderMirrorsList() {
     `;
     row.querySelector(".history-title").textContent = m.name;
     row.querySelector(".history-url").textContent = m.url;
-    row.querySelector(".btn-copy-one").addEventListener("click", () => { navigator.clipboard?.writeText(syncedUrl); showToast(`Copied synced link`); });
+    row.querySelector(".btn-copy-one").addEventListener("click", () => { navigator.clipboard?.writeText(syncedUrl); showToast("Copied synced link"); });
     row.querySelector(".btn-open-one").addEventListener("click", () => window.open(syncedUrl, "_blank"));
     mirrorsList.appendChild(row);
   }
