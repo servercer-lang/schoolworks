@@ -70,7 +70,6 @@ const topUrl = document.getElementById("top-url");
 const heroUrl = document.getElementById("hero-url");
 const statusPill = document.getElementById("status-pill");
 const passTimerEl = document.getElementById("pass-timer");
-const stackTimeBtn = document.getElementById("btn-stack-time");
 const errorBox = document.getElementById("error-box");
 const bookmarksBar = document.getElementById("bookmarks-bar");
 const shortcutsGrid = document.getElementById("shortcuts-grid");
@@ -507,7 +506,7 @@ function sanitizeTargetUrl(rawUrl) {
   return str;
 }
 
-// ================= 24-HOUR STACKABLE KEY + CROSS-SITE SYNC =================
+// ================= 24-HOUR KEY + CROSS-SITE SYNC =================
 function fnvHash(str) {
   let hash = 2166136261;
   for (let i = 0; i < str.length; i++) { hash ^= str.charCodeAt(i); hash = Math.imul(hash, 16777619); }
@@ -541,7 +540,6 @@ function formatTimeRemaining(ms) {
 function updatePassTimer() {
   if (!KEY_CONFIG.enabled) {
     if (passTimerEl) passTimerEl.style.display = "none";
-    if (stackTimeBtn) stackTimeBtn.style.display = "none";
     return;
   }
   const remaining = Number(localStorage.getItem(PASS_KEY) || 0) - Date.now();
@@ -555,9 +553,8 @@ function updatePassTimer() {
     passTimerEl.classList.toggle("expiring", remaining < 3600000);
   }
 }
-function grantPass(showDailyCode = false, stack = true) {
-  const currentExp = Number(localStorage.getItem(PASS_KEY) || 0);
-  const expiresAt = (stack ? Math.max(Date.now(), currentExp) : Date.now()) + KEY_CONFIG.durationHours * 3600000;
+function grantPass(showDailyCode = false) {
+  const expiresAt = Date.now() + KEY_CONFIG.durationHours * 3600000;
   localStorage.setItem(PASS_KEY, String(expiresAt));
   verifyShell.classList.remove("open");
   accessGate.classList.remove("open");
@@ -566,7 +563,7 @@ function grantPass(showDailyCode = false, stack = true) {
   updatePassTimer();
   if (showDailyCode) {
     errorBox.style.color = "#60a5fa";
-    errorBox.textContent = `+24h Added (${formatTimeRemaining(expiresAt - Date.now())} total) — Today's Code: ${getDailyCode()}`;
+    errorBox.textContent = `24h Pass Active — Today's Code: ${getDailyCode()}`;
   }
   if (tabs.length === 0) restoreSession();
 }
@@ -584,7 +581,7 @@ function checkUrlUnlockAndSync() {
   }
   if (params.get("portal_unlock") === "true") {
     history.replaceState({}, "", location.pathname);
-    grantPass(true, true);
+    grantPass(true);
     return true;
   }
   return false;
@@ -610,7 +607,7 @@ async function startDirectCheckpoint() {
             if (str.includes("portal_unlock=true")) {
               verifyShell.classList.remove("open");
               verifyFrameEl.src = "about:blank";
-              grantPass(true, true);
+              grantPass(true);
             }
           }),
           new utils.CatchEscapedLinksPlugin((url) => {
@@ -637,14 +634,13 @@ window.addEventListener("storage", (e) => {
   }
 });
 document.getElementById("btn-get-key")?.addEventListener("click", startDirectCheckpoint);
-stackTimeBtn?.addEventListener("click", startDirectCheckpoint);
 document.getElementById("btn-verify-cancel")?.addEventListener("click", () => { verifyShell.classList.remove("open"); verifyFrameEl.src = "about:blank"; });
 document.getElementById("gate-form")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const entered = gateCodeInput.value.trim().toUpperCase();
   if (entered === KEY_CONFIG.manualCode.toUpperCase() || entered === getDailyCode().toUpperCase()) {
     gateCodeInput.value = "";
-    grantPass(false, true);
+    grantPass(false);
   } else {
     gateError.style.color = "#f87171";
     gateError.textContent = "Invalid access code.";
