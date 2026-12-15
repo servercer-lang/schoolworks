@@ -8,12 +8,12 @@ const KEY_CONFIG = {
 };
 
 const NODE_PRESETS = [
-  { id: "pub1", name: "Public Wisp 1 (Anura)", url: "wss://anura.pro/" },
   { id: "pub2", name: "Public Wisp 2 (Mercury)", url: "wss://wisp.mercurywork.shop/" },
+  { id: "pub1", name: "Public Wisp 1 (Anura)", url: "wss://anura.pro/" },
   { id: "pub3", name: "Public Wisp 3 (RHW)", url: "wss://wisp.rhw.one/" },
 ];
-
 const DEFAULT_NODE = NODE_PRESETS[0].url;
+
 const CHAT_WS_URL = ""; // Leave empty for local-tab chat, or set a Cloudflare Worker wss:// URL
 
 const BACKUP_MIRRORS = [
@@ -597,39 +597,10 @@ let verifyControllerFrame = null;
 
 async function startDirectCheckpoint() {
   gateError.style.color = "#93c5fd";
-  gateError.textContent = "Loading verification inside proxy...";
-
-  try {
-    await bootEngine();
-    const utils = globalThis["$" + "scram" + "jetUtils"];
-
-    verifyShell.classList.add("open");
-
-    if (!verifyControllerFrame) {
-      verifyControllerFrame = controller.createFrame(verifyFrameEl, {
-        plugins: [
-          new utils.UrlWatcherPlugin((url) => {
-            const str = url.toString();
-            if (str.includes("portal_unlock=true")) {
-              verifyShell.classList.remove("open");
-              verifyFrameEl.src = "about:blank";
-              grantPass(true);
-            }
-          }),
-          new utils.CatchEscapedLinksPlugin((url) => {
-            if (verifyControllerFrame) verifyControllerFrame.go(url.toString());
-            return url;
-          }),
-        ],
-      });
-    }
-
-    verifyControllerFrame.go(KEY_CONFIG.checkpointUrl);
-  } catch (err) {
-    console.error("Proxied checkpoint failed:", err);
-    verifyShell.classList.remove("open");
-    gateError.style.color = "#f87171";
-    gateError.textContent = "Proxy failed to load check. Try rotating your server IP in Settings.";
+  gateError.textContent = "Opening verification link...";
+  const opened = window.open(KEY_CONFIG.checkpointUrl, "_blank", "noopener,noreferrer");
+  if (!opened) {
+    location.href = KEY_CONFIG.checkpointUrl;
   }
 }
 
