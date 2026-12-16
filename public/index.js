@@ -8,9 +8,9 @@ const KEY_CONFIG = {
 };
 
 const NODE_PRESETS = [
+  { id: "pub1", name: "Public Wisp 1 (Epoxy)", url: "wss://epoxy.mercurywork.shop/" },
   { id: "pub2", name: "Public Wisp 2 (Mercury)", url: "wss://wisp.mercurywork.shop/" },
-  { id: "pub1", name: "Public Wisp 1 (Anura)", url: "wss://anura.pro/" },
-  { id: "pub3", name: "Public Wisp 3 (RHW)", url: "wss://wisp.rhw.one/" },
+  { id: "pub3", name: "Public Wisp 3 (Anura)", url: "wss://anura.pro/" },
 ];
 const DEFAULT_NODE = NODE_PRESETS[0].url;
 

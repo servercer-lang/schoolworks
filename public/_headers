@@ -1,7 +1,5 @@
 /*
   Service-Worker-Allowed: /
-  Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Embedder-Policy: credentialless
 
 /sw.js
   Cache-Control: no-cache
