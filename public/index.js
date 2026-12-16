@@ -8,9 +8,7 @@ const KEY_CONFIG = {
 };
 
 const NODE_PRESETS = [
-  { id: "pub1", name: "Public Wisp 1 mercury", url: "wss://wisp.mercurywork.shop/" },
-  { id: "pub2", name: "Public Wisp 2 (Mercury)", url: "wss://wisp.mercurywork.shop/" },
-  { id: "pub3", name: "Public Wisp 3 (Anura)", url: "wss://anura.pro/" },
+  { id: "pub1", name: "Public Wisp 1", url: "wss://though-brunswick-surgeons-courses.trycloudflare.com/sync/" },
 ];
 const DEFAULT_NODE = NODE_PRESETS[0].url;
 
