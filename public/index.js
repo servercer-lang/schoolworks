@@ -8,7 +8,7 @@ const KEY_CONFIG = {
 };
 
 const NODE_PRESETS = [
-  { id: "pub1", name: "Public Wisp 1", url: "wss://though-brunswick-surgeons-courses.trycloudflare.com/sync/" },
+  { id: "pub1", name: "Public Wisp 1", url: "wss://sync.helpered12.dpdns.org/sync/" },
 ];
 const DEFAULT_NODE = NODE_PRESETS[0].url;
 
